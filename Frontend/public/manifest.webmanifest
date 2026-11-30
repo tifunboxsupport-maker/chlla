@@ -1,0 +1,25 @@
+{
+  "name": "Challa Brother Tour & Travels",
+  "short_name": "Challa Brothers",
+  "description": "Varanasi taxi booking, local sightseeing, airport transfers, outstation cabs, tempo travellers, buses and pilgrimage tour packages.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0d9488",
+  "background_color": "#f8fafc",
+  "icons": [
+    {
+      "src": "/images/logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
