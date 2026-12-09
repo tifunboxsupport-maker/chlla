@@ -4,12 +4,14 @@ import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import Input from "../../components/common/Input";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
+import { useDebouncedValue, useThrottledCallback } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatDateTime } from "../../utils/formatters";
 
 export default function AdminLogsPage() {
   const [logs, setLogs] = useState([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -22,7 +24,7 @@ export default function AdminLogsPage() {
       const res = await adminService.listActivityLogs({
         page,
         limit: 25,
-        ...(search ? { search } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
       });
       setLogs(res.items || res.logs || res.data || (Array.isArray(res) ? res : []));
       setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
@@ -31,7 +33,9 @@ export default function AdminLogsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, debouncedSearch]);
+
+  const throttledRefresh = useThrottledCallback(loadLogs, 800);
 
   useEffect(() => {
     loadLogs();
@@ -46,7 +50,7 @@ export default function AdminLogsPage() {
             Immutable platform audit trail of admin actions, approvals, and system events.
           </p>
         </div>
-        <Button variant="outline" onClick={loadLogs}>
+        <Button variant="outline" onClick={throttledRefresh}>
           Refresh
         </Button>
       </div>

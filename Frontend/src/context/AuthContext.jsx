@@ -11,8 +11,8 @@ import { b2bService } from "../services/b2b.service";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const { pathname } = useLocation();
-  const activePortal = resolvePortalScope(pathname);
+  const { pathname, search } = useLocation();
+  const activePortal = resolvePortalScope(pathname, "", search);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 

@@ -356,6 +356,29 @@ adminRouter.post(
   adminController.addSupportTicketNote
 );
 
+// CRM Leads, Follow-ups & Sales Reports
+adminRouter.get(
+  "/crm/leads",
+  requirePermission("bookings.read"),
+  adminController.listCrmLeads
+);
+adminRouter.post(
+  "/crm/leads",
+  requirePermission("bookings.manage"),
+  adminController.createCrmLead
+);
+adminRouter.patch(
+  "/crm/leads/:id",
+  requirePermission("bookings.manage"),
+  validate(idParamSchema),
+  adminController.updateCrmLead
+);
+adminRouter.get(
+  "/crm/reports",
+  requirePermission("reports.read"),
+  adminController.getCrmReports
+);
+
 adminRouter.use("/", adminVehicleRouter);
 adminRouter.use("/", adminPricingRouter);
 adminRouter.use("/", adminAvailabilityRouter);

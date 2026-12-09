@@ -7,6 +7,7 @@ import {
   Booking,
   DriverProfile,
   Hotel,
+  LeadEnquiry,
   Notification,
   Payment,
   Permission,
@@ -747,6 +748,11 @@ export const getDashboardOverview = async () => {
     pendingRefunds,
     paymentTotals,
     openEnquiries,
+    todaysPickups,
+    dueFollowUps,
+    newLeadsCount,
+    inProcessLeadsCount,
+    wonLeadsCount,
   ] = await Promise.all([
     User.countDocuments(baseFilter),
     User.aggregate([
@@ -812,6 +818,38 @@ export const getDashboardOverview = async () => {
       },
     ]),
     TourEnquiry.countDocuments({ status: { $in: ["NEW", "CONTACTED"] } }),
+    Booking.find({
+      startAt: {
+        $gte: startOfToday,
+        $lte: new Date(startOfToday.getTime() + 48 * 60 * 60 * 1000),
+      },
+      bookingStatus: { $in: ["CONFIRMED", "ASSIGNED", "DRIVER_ASSIGNED"] },
+    })
+      .select(
+        "bookingReference bookingCategory bookingType bookingStatus startAt pickupLocation dropLocation contactDetails vehicleId driverId"
+      )
+      .sort({ startAt: 1 })
+      .limit(8)
+      .lean(),
+    LeadEnquiry.find({
+      isArchived: { $ne: true },
+      followUpDate: {
+        $ne: null,
+        $lte: new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000),
+      },
+      stage: { $nin: ["WON", "LOST", "JUNK", "NOT_INTERESTED", "DUPLICATE"] },
+    })
+      .populate("ownerId", "fullName")
+      .select("fullName phone leadCategory serviceType stage followUpDate followUpNote ownerId")
+      .sort({ followUpDate: 1 })
+      .limit(8)
+      .lean(),
+    LeadEnquiry.countDocuments({ isArchived: { $ne: true }, stage: "NEW" }),
+    LeadEnquiry.countDocuments({
+      isArchived: { $ne: true },
+      stage: { $in: ["CALL_BACK", "UNANSWERED", "NOT_REACHABLE", "PROPOSAL_SENT", "VERBAL_WON"] },
+    }),
+    LeadEnquiry.countDocuments({ isArchived: { $ne: true }, stage: "WON" }),
   ]);
 
   const byUserType = {
@@ -880,6 +918,13 @@ export const getDashboardOverview = async () => {
       pendingPayouts,
       pendingRefunds,
       openEnquiries,
+    },
+    crm: {
+      newLeads: newLeadsCount,
+      inProcess: inProcessLeadsCount,
+      wonLeads: wonLeadsCount,
+      todaysPickups,
+      dueFollowUps,
     },
     payments: {
       capturedCount: paymentSummary.count,

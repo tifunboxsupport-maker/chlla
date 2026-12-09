@@ -3,12 +3,14 @@ import { Edit2, Eye, Plus, Search, Users, X } from "lucide-react";
 import Seo from "../../components/common/Seo";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import { b2bService } from "../../services/b2b.service";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
 
 export default function B2BCustomersPage() {
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -18,7 +20,7 @@ export default function B2BCustomersPage() {
   const [detailData, setDetailData] = useState(null);
   const toast = useToast();
 
-  const loadCustomers = useCallback(async (q = search) => {
+  const loadCustomers = useCallback(async (q = debouncedSearch) => {
     setLoading(true);
     setError("");
     try {
@@ -29,7 +31,7 @@ export default function B2BCustomersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     loadCustomers();

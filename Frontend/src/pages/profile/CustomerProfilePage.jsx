@@ -11,7 +11,7 @@ import { profileService } from "../../services/profile.service";
 import { extractApiError } from "../../utils/formatters";
 
 export default function CustomerProfilePage() {
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -27,9 +27,16 @@ export default function CustomerProfilePage() {
   });
 
   useEffect(() => {
+    if (user && user.userType !== "CUSTOMER") {
+      setForm((prev) => ({ ...prev, fullName: user.fullName || "" }));
+      setLoading(false);
+      return;
+    }
+    let active = true;
     profileService
       .getCustomerProfile()
       .then((p) => {
+        if (!active) return;
         setForm({
           fullName: p.userId?.fullName || "",
           gender: p.gender || "PREFER_NOT_TO_SAY",
@@ -40,9 +47,16 @@ export default function CustomerProfilePage() {
           postalCode: p.postalCode || "",
         });
       })
-      .catch((err) => toast.error(extractApiError(err, "Failed to load profile")))
-      .finally(() => setLoading(false));
-  }, [toast]);
+      .catch((err) => {
+        if (active) toast.error(extractApiError(err, "Failed to load profile"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, toast]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,13 +77,13 @@ export default function CustomerProfilePage() {
   return (
     <>
       <Seo title="My Profile" canonicalPath="/account/profile" />
-      <Card className="p-6">
-        <h1 className="text-xl font-bold text-slate-900">My Profile</h1>
-        <p className="mt-1 text-sm text-slate-600">
+      <Card className="rounded-2xl p-4 sm:p-6">
+        <h1 className="font-display text-xl font-black text-slate-900">My Profile</h1>
+        <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
           Update your personal and contact information.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="mt-5 grid gap-3.5 sm:grid-cols-2 sm:gap-4">
           <Input
             label="Full Name"
             required
@@ -114,8 +128,8 @@ export default function CustomerProfilePage() {
             onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
           />
 
-          <div className="sm:col-span-2 flex justify-end pt-2">
-            <Button type="submit" disabled={saving}>
+          <div className="flex justify-end pt-2 sm:col-span-2">
+            <Button type="submit" disabled={saving} className="w-full rounded-xl sm:w-auto">
               {saving ? "Saving..." : "Save Profile"}
             </Button>
           </div>

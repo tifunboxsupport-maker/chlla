@@ -1,6 +1,7 @@
 import { ApiResponse } from "../../utils/ApiResponse.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import * as adminService from "./admin.service.js";
+import * as adminCrmService from "./adminCrm.service.js";
 
 export const listUsers = asyncHandler(async (req, res) => {
   const data = await adminService.listUsers(req.query);
@@ -201,4 +202,28 @@ export const addSupportTicketNote = asyncHandler(async (req, res) => {
     req.body.note
   );
   res.status(201).json(new ApiResponse(201, { internalNotes }, "Internal note added"));
+});
+
+export const listCrmLeads = asyncHandler(async (req, res) => {
+  const data = await adminCrmService.listCrmLeads(req.query);
+  res.status(200).json(new ApiResponse(200, data, "CRM leads fetched"));
+});
+
+export const createCrmLead = asyncHandler(async (req, res) => {
+  const lead = await adminCrmService.createCrmLead(req.user, req.body);
+  res.status(201).json(new ApiResponse(201, { lead }, "CRM lead created"));
+});
+
+export const updateCrmLead = asyncHandler(async (req, res) => {
+  const lead = await adminCrmService.updateCrmLead(
+    req.user,
+    req.params.id,
+    req.body
+  );
+  res.status(200).json(new ApiResponse(200, { lead }, "CRM lead updated"));
+});
+
+export const getCrmReports = asyncHandler(async (req, res) => {
+  const data = await adminCrmService.getCrmReports(req.query);
+  res.status(200).json(new ApiResponse(200, data, "CRM reports fetched"));
 });

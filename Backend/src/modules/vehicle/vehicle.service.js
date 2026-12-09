@@ -661,6 +661,50 @@ export const unassignDriverFromVehicle = async (
 const PUBLIC_VEHICLE_PROJECTION =
   "categoryId vehicleName brand model manufacturingYear vehicleType transmissionType fuelType seatingCapacity luggageCapacity acAvailable description images features operatingMode serviceTypes city operatingLocations";
 
+/**
+ * Deduplicates identical fleet units (e.g., 5 Swift Dzire cars) into one
+ * representative listing with an `availableCount` of matching units.
+ */
+export const groupIdenticalVehicles = (vehicles = []) => {
+  const groups = new Map();
+  for (const v of vehicles) {
+    const plain = typeof v.toObject === "function" ? v.toObject() : { ...v };
+    const catKey =
+      plain.category?._id?.toString() ||
+      plain.categoryId?._id?.toString() ||
+      plain.categoryId?.toString() ||
+      plain.vehicleType ||
+      "";
+    const key = [
+      String(plain.brand || "").trim().toLowerCase(),
+      String(plain.model || plain.vehicleName || "").trim().toLowerCase(),
+      catKey,
+      String(plain.city || "").trim().toLowerCase(),
+      plain.seatingCapacity || "",
+      plain.transmissionType || "",
+      plain.fuelType || "",
+      plain.operatingMode || "",
+    ].join("|");
+
+    if (!groups.has(key)) {
+      groups.set(key, { ...plain, availableCount: 1 });
+    } else {
+      const existing = groups.get(key);
+      existing.availableCount += 1;
+      // Prefer an entry with a valid pricing estimate or images
+      if (!existing.pricingEstimate?.available && plain.pricingEstimate?.available) {
+        existing.id = plain.id || plain._id;
+        existing._id = plain._id || plain.id;
+        existing.pricingEstimate = plain.pricingEstimate;
+      }
+      if ((!existing.images || existing.images.length === 0) && plain.images?.length > 0) {
+        existing.images = plain.images;
+      }
+    }
+  }
+  return Array.from(groups.values());
+};
+
 export const listPublicVehicles = async ({
   page = 1,
   limit = 20,
@@ -744,15 +788,15 @@ export const listPublicVehicles = async ({
   const skip = (page - 1) * limit;
   const sort = { [sortBy]: sortOrder === "asc" ? 1 : -1 };
 
-  const [vehicles, total] = await Promise.all([
-    Vehicle.find(filter)
-      .select(PUBLIC_VEHICLE_PROJECTION)
-      .populate("categoryId", "name slug vehicleType displayImage")
-      .sort(sort)
-      .skip(skip)
-      .limit(limit),
-    Vehicle.countDocuments(filter),
-  ]);
+  const allVehicles = await Vehicle.find(filter)
+    .select(PUBLIC_VEHICLE_PROJECTION)
+    .populate("categoryId", "name slug vehicleType displayImage")
+    .sort(sort)
+    .lean();
+
+  const grouped = groupIdenticalVehicles(allVehicles);
+  const total = grouped.length;
+  const vehicles = grouped.slice(skip, skip + limit);
 
   return {
     vehicles,

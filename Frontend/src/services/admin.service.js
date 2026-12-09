@@ -637,6 +637,23 @@ export const adminService = {
     const { data } = await api.patch(`/admin/b2b/vehicles/${vehicleId}/commission`, payload);
     return data.data;
   },
+  // CRM Leads, Follow-ups & Sales Reports
+  async listCrmLeads(params = {}) {
+    const { data } = await api.get("/admin/crm/leads", { params });
+    return data.data;
+  },
+  async createCrmLead(payload) {
+    const { data } = await api.post("/admin/crm/leads", payload);
+    return data.data.lead;
+  },
+  async updateCrmLead(id, payload) {
+    const { data } = await api.patch(`/admin/crm/leads/${id}`, payload);
+    return data.data.lead;
+  },
+  async getCrmReports(params = {}) {
+    const { data } = await api.get("/admin/crm/reports", { params });
+    return data.data;
+  },
 };
 
 export default adminService;

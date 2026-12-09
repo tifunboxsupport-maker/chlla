@@ -5,10 +5,12 @@ import {
   Vehicle,
   VehicleAvailability,
   VehicleCategory,
+  VehiclePricing,
 } from "../../models/index.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { distanceProvider } from "../../utils/location.js";
 import { calculateVehicleFareEstimate } from "../pricing/pricing.engine.js";
+import { groupIdenticalVehicles } from "../vehicle/vehicle.service.js";
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -252,6 +254,24 @@ export const searchAvailableVehicles = async (query) => {
     .populate("categoryId", "name slug vehicleType displayImage")
     .populate("supplierId", "businessName brandName city verificationStatus");
 
+  const candidateIds = candidates.map((c) => c._id);
+  const samplePricings = await VehiclePricing.find({
+    vehicleId: { $in: candidateIds },
+    isActive: true,
+    approvalStatus: "APPROVED",
+    deletedAt: null,
+  })
+    .select("vehicleId perKmRate perDayRate baseFare")
+    .lean();
+
+  const samplePricingMap = new Map();
+  for (const sp of samplePricings) {
+    const key = sp.vehicleId.toString();
+    if (!samplePricingMap.has(key)) {
+      samplePricingMap.set(key, sp);
+    }
+  }
+
   const resolvedDist = await distanceProvider.resolveDistanceKm({
     providedDistanceKm: query.estimatedDistanceKm,
   });
@@ -305,6 +325,7 @@ export const searchAvailableVehicles = async (query) => {
       continue;
     }
 
+    const sp = samplePricingMap.get(v._id.toString());
     enriched.push({
       id: v._id,
       vehicleName: v.vehicleName,
@@ -322,18 +343,17 @@ export const searchAvailableVehicles = async (query) => {
       operatingMode: v.operatingMode,
       serviceTypes: v.serviceTypes,
       city: v.city,
-      supplier: v.supplierId
-        ? {
-            brandName: v.supplierId.brandName || v.supplierId.businessName,
-            city: v.supplierId.city,
-          }
-        : null,
+      perKmRate: sp?.perKmRate || 0,
+      baseFare: sp?.baseFare || 0,
+      perDayRate: sp?.perDayRate || 0,
       availabilityStatus: "AVAILABLE",
       pricingEstimate,
     });
   }
 
-  enriched.sort((a, b) => {
+  const grouped = groupIdenticalVehicles(enriched);
+
+  grouped.sort((a, b) => {
     if (query.sortBy === "price_asc") {
       return (
         (a.pricingEstimate?.breakdown?.nonRefundableEstimatedTotal ?? Infinity) -
@@ -352,9 +372,9 @@ export const searchAvailableVehicles = async (query) => {
     return a.seatingCapacity - b.seatingCapacity;
   });
 
-  const total = enriched.length;
+  const total = grouped.length;
   const startIdx = (query.page - 1) * query.limit;
-  const paged = enriched.slice(startIdx, startIdx + query.limit);
+  const paged = grouped.slice(startIdx, startIdx + query.limit);
 
   return {
     vehicles: paged,

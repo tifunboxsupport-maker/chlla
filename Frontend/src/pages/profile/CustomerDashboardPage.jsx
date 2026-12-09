@@ -80,13 +80,6 @@ export default function CustomerDashboardPage() {
       iconBg: "bg-blue-50 text-blue-600",
     },
     {
-      to: "/account/addresses",
-      title: "Saved Addresses",
-      subtitle: "Home, office & pickup points",
-      icon: MapPin,
-      iconBg: "bg-emerald-50 text-emerald-600",
-    },
-    {
       to: "/account/bookings",
       title: "My Bookings & Rides",
       subtitle: `${stats.upcomingCount ?? 0} upcoming • History & receipts`,
@@ -99,13 +92,6 @@ export default function CustomerDashboardPage() {
       subtitle: `${stats.unreadNotificationsCount ?? 0} unread • Alerts & updates`,
       icon: Bell,
       iconBg: "bg-purple-50 text-purple-600",
-    },
-    {
-      to: "/account/wishlist",
-      title: "Saved Items",
-      subtitle: "Your shortlisted vehicles & tours",
-      icon: Heart,
-      iconBg: "bg-amber-50 text-amber-600",
     },
     {
       to: "/account/support",

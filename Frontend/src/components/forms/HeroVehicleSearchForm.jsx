@@ -7,11 +7,10 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { HERO_SEARCH_TABS, SERVICE_TYPES } from "../../constants/travel";
+import { SERVICE_TYPES } from "../../constants/travel";
 
 export default function HeroVehicleSearchForm() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(HERO_SEARCH_TABS[0]);
   const [pickupCity, setPickupCity] = useState("Varanasi");
   const [dropCity, setDropCity] = useState("");
   const [pickupDate, setPickupDate] = useState(() => new Date().toISOString().split("T")[0]);
@@ -34,8 +33,6 @@ export default function HeroVehicleSearchForm() {
     if (pickupTime) params.set("pickupTime", pickupTime);
     if (returnDate) params.set("returnDate", returnDate);
     if (serviceType) params.set("serviceType", serviceType);
-    if (activeTab.categorySlug) params.set("categorySlug", activeTab.categorySlug);
-    if (activeTab.operatingMode) params.set("operatingMode", activeTab.operatingMode);
     if (passengerCount) params.set("passengerCount", passengerCount);
     navigate(`/vehicles?${params.toString()}`);
   };
@@ -44,26 +41,6 @@ export default function HeroVehicleSearchForm() {
 
   return (
     <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xl shadow-slate-200/70 sm:p-6">
-      {/* Segmented Category Pill Bar */}
-      <div className="mb-4 flex items-center gap-1 overflow-x-auto rounded-full bg-[#F1F4FA] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:rounded-xl sm:bg-slate-100/80">
-        {HERO_SEARCH_TABS.map((tab) => {
-          const shortLabel = tab.id === "tempo" ? "Tempo" : tab.label;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={`flex-1 shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-all sm:rounded-lg sm:text-sm ${activeTab.id === tab.id
-                ? "bg-white text-[#0B2559] shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-                }`}
-            >
-              {shortLabel}
-            </button>
-          );
-        })}
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-3.5">
         {/* Mobile Unified Pickup & Drop | Desktop Side-by-Side with Centered Swap */}
         <div className="relative divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-[#F4F6FC] sm:grid sm:grid-cols-11 sm:items-end sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
@@ -189,7 +166,7 @@ export default function HeroVehicleSearchForm() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B2559] to-[#163D8C] py-3.5 text-sm font-bold text-white shadow-md shadow-blue-950/20 transition hover:from-[#081B42] hover:to-[#0B2559] sm:rounded-xl sm:py-2.5 sm:shadow-sm"
             >
               <Search className="h-4 w-4" />
-              Search {activeTab.id === "tempo" ? "Tempo" : activeTab.label}
+              Search Vehicles
             </button>
           </div>
         </div>

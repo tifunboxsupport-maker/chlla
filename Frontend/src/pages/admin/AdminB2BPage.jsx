@@ -7,6 +7,7 @@ import Modal from "../../components/common/Modal";
 import Select from "../../components/common/Select";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
 
@@ -41,6 +42,7 @@ export default function AdminB2BPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState("agents");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -110,7 +112,7 @@ export default function AdminB2BPage() {
     try {
       if (tab === "agents") {
         const res = await adminService.listAdminB2BAgents({
-          ...(search ? { search } : {}),
+          ...(debouncedSearch ? { search: debouncedSearch } : {}),
           ...(statusFilter ? { verificationStatus: statusFilter } : {}),
         });
         setAgents(res.agents || []);
@@ -135,7 +137,7 @@ export default function AdminB2BPage() {
         });
         setPayouts(res.payouts || []);
       } else if (tab === "customers") {
-        const res = await adminService.listAdminB2BCustomers({ ...(search ? { search } : {}) });
+        const res = await adminService.listAdminB2BCustomers({ ...(debouncedSearch ? { search: debouncedSearch } : {}) });
         setCustomers(res.customers || []);
       } else if (tab === "payments") {
         const res = await adminService.listAdminB2BPayments({
@@ -151,7 +153,7 @@ export default function AdminB2BPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, search, statusFilter]);
+  }, [tab, debouncedSearch, statusFilter]);
 
   useEffect(() => {
     loadData();

@@ -7,6 +7,7 @@ import Card from "../../components/common/Card";
 import Seo from "../../components/common/Seo";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useToast } from "../../context/ToastContext";
+import { useAuth } from "../../context/AuthContext";
 import customerService from "../../services/customer.service";
 import { extractApiError, formatDateTime } from "../../utils/formatters";
 
@@ -18,6 +19,7 @@ const ITEM_LINK = {
 };
 
 export default function WishlistPage() {
+  const { user } = useAuth();
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [typeFilter, setTypeFilter] = useState("");
@@ -25,6 +27,11 @@ export default function WishlistPage() {
   const [error, setError] = useState("");
 
   const loadWishlist = useCallback(async () => {
+    if (user && user.userType !== "CUSTOMER") {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -35,7 +42,7 @@ export default function WishlistPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     loadWishlist();
@@ -58,30 +65,31 @@ export default function WishlistPage() {
   return (
     <>
       <Seo title="Saved Items & Wishlist" canonicalPath="/account/wishlist" />
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Saved Items &amp; Wishlist</h1>
-            <p className="text-sm text-slate-600">
-              Your favourite vehicles, tour-associated hotels, destinations, and tour packages.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {["", "VEHICLE", "TOUR_PACKAGE", "DESTINATION", "HOTEL"].map((type) => (
-              <button
-                key={type || "ALL"}
-                type="button"
-                onClick={() => setTypeFilter(type)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  typeFilter === type
-                    ? "bg-teal-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {type ? type.replace("_", " ") : "All"}
-              </button>
-            ))}
-          </div>
+      <div className="space-y-4">
+        <div>
+          <h1 className="font-display text-xl font-black text-slate-900 sm:text-2xl">
+            Saved Items &amp; Wishlist
+          </h1>
+          <p className="text-xs text-slate-500 sm:text-sm">
+            Favourite vehicles, tours, destinations &amp; hotels
+          </p>
+        </div>
+
+        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {["", "VEHICLE", "TOUR_PACKAGE", "DESTINATION", "HOTEL"].map((type) => (
+            <button
+              key={type || "ALL"}
+              type="button"
+              onClick={() => setTypeFilter(type)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                typeFilter === type
+                  ? "bg-[#0B2559] text-white shadow-xs"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {type ? type.replace("_", " ") : "All"}
+            </button>
+          ))}
         </div>
 
         {loading ? (

@@ -11,7 +11,6 @@ export const SERVICE_TYPES = [
 
 export const OPERATING_MODES = [
   { value: "WITH_DRIVER", label: "With Driver" },
-  { value: "SELF_DRIVE", label: "Self-Drive" },
 ];
 
 export const FUEL_TYPES = ["PETROL", "DIESEL", "CNG", "ELECTRIC", "HYBRID"];

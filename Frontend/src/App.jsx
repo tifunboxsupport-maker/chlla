@@ -14,6 +14,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 
 const VehicleSearchPage = lazy(() => import("./pages/vehicles/VehicleSearchPage"));
 const VehicleDetailsPage = lazy(() => import("./pages/vehicles/VehicleDetailsPage"));
+const VehicleBookPage = lazy(() => import("./pages/vehicles/VehicleBookPage"));
 const HotelsPage = lazy(() => import("./pages/hotels/HotelsPage"));
 const ToursPage = lazy(() => import("./pages/tours/ToursPage"));
 const TourDetailsPage = lazy(() => import("./pages/tours/TourDetailsPage"));
@@ -51,6 +52,7 @@ const AdminHotelsPage = lazy(() => import("./pages/admin/AdminHotelsPage"));
 const AdminToursPage = lazy(() => import("./pages/admin/AdminToursPage"));
 const AdminSupportPage = lazy(() => import("./pages/admin/AdminSupportPage"));
 const AdminCustomersPage = lazy(() => import("./pages/admin/AdminCustomersPage"));
+const AdminLeadsPage = lazy(() => import("./pages/admin/AdminLeadsPage"));
 const AdminB2BPage = lazy(() => import("./pages/admin/AdminB2BPage"));
 const AdminPayoutsPage = lazy(() => import("./pages/admin/AdminPayoutsPage"));
 const AdminFinancePage = lazy(() => import("./pages/admin/AdminFinancePage"));
@@ -96,6 +98,7 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/vehicles" element={<VehicleSearchPage />} />
                 <Route path="/vehicles/:id" element={<VehicleDetailsPage />} />
+                <Route path="/vehicles/:id/book" element={<VehicleBookPage />} />
                 <Route path="/hotels" element={<HotelsPage />} />
                 <Route path="/tours" element={<ToursPage />} />
                 <Route path="/tours/:id" element={<TourDetailsPage />} />
@@ -255,6 +258,14 @@ export default function App() {
                   element={
                     <AdminRoute permission="support.read">
                       <AdminSupportPage />
+                    </AdminRoute>
+                  }
+                />
+                <Route
+                  path="leads"
+                  element={
+                    <AdminRoute permission="bookings.read">
+                      <AdminLeadsPage />
                     </AdminRoute>
                   }
                 />

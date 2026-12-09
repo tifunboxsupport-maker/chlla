@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import Input from "../../components/common/Input";
@@ -20,6 +20,7 @@ import {
   TRANSMISSION_TYPES,
 } from "../../constants/travel";
 import { vehicleService } from "../../services/vehicle.service";
+import { useDebouncedValue, useThrottledCallback } from "../../hooks/useDebounce";
 import { buildIsoDateTime, extractApiError } from "../../utils/formatters";
 
 export default function VehicleSearchPage() {
@@ -30,6 +31,7 @@ export default function VehicleSearchPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [quickSearch, setQuickSearch] = useState("");
 
   const [filters, setFilters] = useState({
     pickupCity: searchParams.get("pickupCity") || "",
@@ -96,11 +98,13 @@ export default function VehicleSearchPage() {
     }
   }, []);
 
-  useEffect(() => {
-    runSearch(filters);
-  }, [filters, runSearch]);
+  const debouncedFilters = useDebouncedValue(filters, 400);
 
-  const applyFilters = (e) => {
+  useEffect(() => {
+    runSearch(debouncedFilters);
+  }, [debouncedFilters, runSearch]);
+
+  const applyFilters = useThrottledCallback((e) => {
     e?.preventDefault();
     const next = { ...filters, page: 1 };
     setFilters(next);
@@ -109,7 +113,7 @@ export default function VehicleSearchPage() {
       if (v !== "" && v !== undefined && v !== null) params.set(k, String(v));
     });
     setSearchParams(params);
-  };
+  }, 600);
 
   const resetFilters = () => {
     const cleared = {
@@ -132,8 +136,21 @@ export default function VehicleSearchPage() {
       page: 1,
     };
     setFilters(cleared);
+    setQuickSearch("");
     setSearchParams({});
   };
+
+  const displayedVehicles = useMemo(() => {
+    const q = quickSearch.trim().toLowerCase();
+    if (!q) return vehicles;
+    return vehicles.filter((v) =>
+      [v.vehicleName, v.brand, v.model, v.fuelType, v.city, v.category?.name]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [vehicles, quickSearch]);
 
   return (
     <>
@@ -143,38 +160,55 @@ export default function VehicleSearchPage() {
         canonicalPath="/vehicles"
       />
 
-      <PageContainer className="py-5 sm:py-8">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+      <PageContainer className="pb-24 pt-4 sm:py-8">
+        {/* Header Row */}
+        <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="font-display text-xl font-black tracking-tight text-slate-900 sm:text-3xl">
               Search Verified Vehicles
             </h1>
-            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-              {pagination.total} verified vehicle(s) matching your criteria
+            <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+              {displayedVehicles.length} verified vehicle{displayedVehicles.length === 1 ? "" : "s"} shown
+              {filters.pickupCity ? ` • ${filters.pickupCity}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-xl lg:hidden"
-              onClick={() => setShowMobileFilters((p) => !p)}
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              Filters
-            </Button>
-            <Select
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 rounded-xl lg:hidden"
+            onClick={() => setShowMobileFilters((p) => !p)}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Filters
+          </Button>
+        </div>
+
+        {/* Instant Model / Fuel / City Search Bar + Sort */}
+        <div className="mb-3.5 grid gap-2.5 sm:grid-cols-12">
+          <div className="relative sm:col-span-8">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={quickSearch}
+              onChange={(e) => setQuickSearch(e.target.value)}
+              placeholder="Search model, fuel, or city (e.g. Dzire, CNG)..."
+              className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#0D5C53]"
+            />
+          </div>
+          <div className="sm:col-span-4">
+            <select
               aria-label="Sort vehicles"
               value={filters.sortBy}
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, sortBy: e.target.value, page: 1 }))
               }
+              className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#0D5C53] sm:text-sm"
             >
-              <option value="capacity_asc">Seats: Low to High</option>
-              <option value="capacity_desc">Seats: High to Low</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-            </Select>
+              <option value="capacity_asc">Sort: Seats (Low to High)</option>
+              <option value="capacity_desc">Sort: Seats (High to Low)</option>
+              <option value="price_asc">Sort: Price (Low to High)</option>
+              <option value="price_desc">Sort: Price (High to Low)</option>
+            </select>
           </div>
         </div>
 
@@ -205,10 +239,10 @@ export default function VehicleSearchPage() {
                     page: 1,
                   }))
                 }
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? "bg-[#00349A] text-white shadow-xs"
-                    : "bg-[#F1F4FA] text-slate-700 hover:bg-slate-200/70"
+                    ? "bg-[#0D5C53] text-white shadow-xs"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 {cat.name}
@@ -219,7 +253,7 @@ export default function VehicleSearchPage() {
 
         <div className="grid gap-6 lg:grid-cols-12">
           <aside
-            className={`lg:col-span-3 ${
+            className={`min-w-0 lg:col-span-3 ${
               showMobileFilters ? "block" : "hidden lg:block"
             }`}
           >
@@ -290,7 +324,7 @@ export default function VehicleSearchPage() {
                   ))}
                 </Select>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input
                     label="Pickup Date"
                     type="date"
@@ -363,7 +397,7 @@ export default function VehicleSearchPage() {
                   ))}
                 </Select>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Input
                     label="Min Price"
                     type="number"
@@ -391,7 +425,7 @@ export default function VehicleSearchPage() {
             </Card>
           </aside>
 
-          <div className="lg:col-span-9">
+          <div className="min-w-0 lg:col-span-9">
             {loading ? (
               <LoadingState message="Searching available vehicles..." />
             ) : error ? (
@@ -399,7 +433,7 @@ export default function VehicleSearchPage() {
                 message={error}
                 onRetry={() => runSearch(filters)}
               />
-            ) : vehicles.length === 0 ? (
+            ) : displayedVehicles.length === 0 ? (
               <EmptyState
                 title="No vehicles match your search"
                 description="Try clearing some filters or selecting a different pickup city or date range."
@@ -408,8 +442,8 @@ export default function VehicleSearchPage() {
               />
             ) : (
               <>
-                <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                  {vehicles.map((v) => (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {displayedVehicles.map((v) => (
                     <VehicleCard
                       key={v.id || v._id}
                       vehicle={v}

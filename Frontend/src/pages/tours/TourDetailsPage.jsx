@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Building2,
   Car,
@@ -24,6 +24,7 @@ import PageContainer from "../../components/layout/PageContainer";
 import { PublicReviewsSection } from "../../components/reviews/PublicReviewsSection";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import { TOUR_PACKAGE_FIXTURES } from "../../data/fixtures";
 import { b2bService } from "../../services/b2b.service";
 import { bookingService } from "../../services/booking.service";
@@ -41,10 +42,12 @@ const FALLBACK_IMAGES = [
 
 export default function TourDetailsPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
   const { user, isAuthenticated } = useAuth();
-  const isB2B = isAuthenticated && user?.userType === "B2B";
+  const openedFromB2B = searchParams.get("source") === "b2b";
+  const isB2B = openedFromB2B && isAuthenticated && user?.userType === "B2B";
 
   const [tour, setTour] = useState(null);
   const [departures, setDepartures] = useState([]);
@@ -60,6 +63,7 @@ export default function TourDetailsPage() {
   const [savedCustomers, setSavedCustomers] = useState([]);
   const [b2bCustomerId, setB2bCustomerId] = useState("");
   const [customerSellingPrice, setCustomerSellingPrice] = useState("");
+  const debouncedSellingPrice = useDebouncedValue(customerSellingPrice, 400);
 
   // Customer / Shared booking form
   const [bookingForm, setBookingForm] = useState({
@@ -162,7 +166,7 @@ export default function TourDetailsPage() {
           travelDate: buildIsoDateTime(bookingForm.travelDate, "08:00"),
           adults: Number(bookingForm.adults || 2),
           children: Number(bookingForm.children || 0),
-          customerSellingPrice: customerSellingPrice ? Number(customerSellingPrice) : undefined,
+          customerSellingPrice: debouncedSellingPrice ? Number(debouncedSellingPrice) : undefined,
         })
         .catch(() => null),
       b2bService.listCustomers().catch(() => ({ customers: [] })),
@@ -174,7 +178,7 @@ export default function TourDetailsPage() {
     return () => {
       active = false;
     };
-  }, [isB2B, tour, isFixture, bookingForm.adults, bookingForm.children, bookingForm.travelDate, customerSellingPrice]);
+  }, [isB2B, tour, isFixture, bookingForm.adults, bookingForm.children, bookingForm.travelDate, debouncedSellingPrice]);
 
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -376,7 +380,15 @@ export default function TourDetailsPage() {
             <div className="absolute inset-x-4 top-4 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => navigate(isB2B ? "/b2b" : -1)}
+                onClick={() => {
+                  if (isB2B) {
+                    navigate("/b2b");
+                  } else if (window.history.length > 1) {
+                    navigate(-1);
+                  } else {
+                    navigate("/tours");
+                  }
+                }}
                 aria-label="Back"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-md backdrop-blur-xs transition hover:bg-white"
               >

@@ -20,8 +20,9 @@ export const PORTAL_TOKEN_KEYS = {
 export const TOKEN_STORAGE_KEYS = PORTAL_TOKEN_KEYS.CUSTOMER;
 export const TAB_PORTAL_KEY = "tour_tab_portal";
 
-export const resolvePortalScope = (pathname = "", requestUrl = "") => {
+export const resolvePortalScope = (pathname = "", requestUrl = "", search = "") => {
   const path = String(pathname || (typeof window !== "undefined" ? window.location.pathname : ""));
+  const query = String(search || (typeof window !== "undefined" ? window.location.search : ""));
   const url = String(requestUrl || "");
 
   if (url.startsWith("/admin") || path.startsWith("/admin")) {
@@ -31,14 +32,14 @@ export const resolvePortalScope = (pathname = "", requestUrl = "") => {
     return "B2B";
   }
 
-  if (typeof window !== "undefined") {
-    const tabPortal = sessionStorage.getItem(TAB_PORTAL_KEY);
-    if (
-      tabPortal === "B2B" &&
-      localStorage.getItem(PORTAL_TOKEN_KEYS.B2B.ACCESS)
-    ) {
-      return "B2B";
-    }
+  // Only allow B2B context on shared tour details when explicitly opened from the B2B portal
+  if (
+    typeof window !== "undefined" &&
+    path.startsWith("/tours/") &&
+    new URLSearchParams(query).get("source") === "b2b" &&
+    localStorage.getItem(PORTAL_TOKEN_KEYS.B2B.ACCESS)
+  ) {
+    return "B2B";
   }
 
   return "CUSTOMER";

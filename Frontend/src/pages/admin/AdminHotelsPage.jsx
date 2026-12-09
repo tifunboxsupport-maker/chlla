@@ -7,6 +7,7 @@ import Modal from "../../components/common/Modal";
 import Select from "../../components/common/Select";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue, useThrottledCallback } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
 
@@ -25,6 +26,7 @@ export default function AdminHotelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState({ search: "", status: "", page: 1 });
+  const debouncedSearch = useDebouncedValue(filters.search, 400);
 
   const [selectedHotel, setSelectedHotel] = useState(null);
   const [hotelDetails, setHotelDetails] = useState(null);
@@ -41,7 +43,7 @@ export default function AdminHotelsPage() {
       const res = await adminService.listHotels({
         page: filters.page,
         limit: 15,
-        ...(filters.search ? { search: filters.search } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
         ...(filters.status ? { status: filters.status } : {}),
       });
       setHotels(res.items || res.hotels || res.data || (Array.isArray(res) ? res : []));
@@ -51,7 +53,9 @@ export default function AdminHotelsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters.page, filters.status, debouncedSearch]);
+
+  const throttledRefresh = useThrottledCallback(loadHotels, 800);
 
   useEffect(() => {
     loadHotels();
@@ -105,7 +109,7 @@ export default function AdminHotelsPage() {
             Review hotel listings, approve or suspend properties, and inspect room types and inventory.
           </p>
         </div>
-        <Button variant="outline" onClick={loadHotels}>
+        <Button variant="outline" onClick={throttledRefresh}>
           Refresh
         </Button>
       </div>

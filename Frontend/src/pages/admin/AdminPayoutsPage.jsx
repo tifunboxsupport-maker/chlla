@@ -16,6 +16,7 @@ import Card from "../../components/common/Card";
 import Seo from "../../components/common/Seo";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useToast } from "../../context/ToastContext";
+import { useThrottledCallback } from "../../hooks/useDebounce";
 import { adminService } from "../../services/admin.service";
 import {
   extractApiError,
@@ -60,6 +61,8 @@ export default function AdminPayoutsPage() {
       setLoading(false);
     }
   }, []);
+
+  const throttledRefresh = useThrottledCallback(loadPayouts, 800);
 
   useEffect(() => {
     loadPayouts();
@@ -193,7 +196,7 @@ export default function AdminPayoutsPage() {
         </div>
         <button
           type="button"
-          onClick={loadPayouts}
+          onClick={throttledRefresh}
           className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh

@@ -221,7 +221,7 @@ export default function B2BDashboardPage() {
                 return (
                   <Link
                     key={t._id}
-                    to={`/tours/${t.slug || t._id}`}
+                    to={`/tours/${t.slug || t._id}?source=b2b`}
                     className="group w-[280px] shrink-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-2.5 shadow-sm transition hover:shadow-md sm:w-[310px]"
                   >
                     <div className="relative h-40 w-full overflow-hidden rounded-2xl bg-slate-100">

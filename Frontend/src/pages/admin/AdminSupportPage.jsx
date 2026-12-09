@@ -8,6 +8,7 @@ import Select from "../../components/common/Select";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatDateTime } from "../../utils/formatters";
 
@@ -25,6 +26,7 @@ export default function AdminSupportPage() {
   const { showToast } = useToast();
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -41,7 +43,7 @@ export default function AdminSupportPage() {
     try {
       const res = await adminService.listSupportTickets({
         limit: 40,
-        ...(search ? { search } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
         ...(statusFilter ? { status: statusFilter } : {}),
       });
       setTickets(res.tickets || res.items || []);
@@ -50,7 +52,7 @@ export default function AdminSupportPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [debouncedSearch, statusFilter]);
 
   useEffect(() => {
     loadTickets();

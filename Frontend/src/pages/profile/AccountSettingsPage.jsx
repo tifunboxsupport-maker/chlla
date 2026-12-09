@@ -63,14 +63,16 @@ export default function AccountSettingsPage() {
   return (
     <>
       <Seo title="Account Security & Settings" canonicalPath="/account/settings" />
-      <div className="space-y-6">
-        <Card className="p-6">
-          <h1 className="text-xl font-bold text-slate-900">Password &amp; Security</h1>
-          <p className="mt-1 text-sm text-slate-600">
+      <div className="space-y-4 sm:space-y-6">
+        <Card className="rounded-2xl p-4 sm:p-6">
+          <h1 className="font-display text-xl font-black text-slate-900">
+            Password &amp; Security
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
             Update your password to keep your account secure.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 max-w-md space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 max-w-md space-y-3.5 sm:space-y-4">
             <Input
               label="Current Password"
               type="password"
@@ -88,32 +90,36 @@ export default function AccountSettingsPage() {
               value={form.newPassword}
               onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
             />
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving} className="w-full rounded-xl sm:w-auto">
               {saving ? "Updating..." : "Change Password"}
             </Button>
           </form>
         </Card>
 
-        <Card className="p-6 flex flex-wrap items-center justify-between gap-4">
+        <Card className="flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
             <h2 className="text-base font-bold text-slate-900">Active Session</h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-xs text-slate-600 sm:text-sm">
               Signed in as <span className="font-medium text-slate-900">{user?.email}</span>.
             </p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
+          <Button variant="outline" onClick={handleLogout} className="w-full rounded-xl sm:w-auto">
             Sign Out
           </Button>
         </Card>
 
-        <Card className="border-rose-200 p-6 flex flex-wrap items-center justify-between gap-4">
+        <Card className="flex flex-col gap-3 rounded-2xl border-rose-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
             <h2 className="text-base font-bold text-rose-700">Request Account Deletion</h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-xs text-slate-600 sm:text-sm">
               Submit a verified request to permanently close your customer account.
             </p>
           </div>
-          <Button variant="danger" onClick={() => setDeleteModalOpen(true)}>
+          <Button
+            variant="danger"
+            onClick={() => setDeleteModalOpen(true)}
+            className="w-full rounded-xl sm:w-auto"
+          >
             Request Deletion
           </Button>
         </Card>

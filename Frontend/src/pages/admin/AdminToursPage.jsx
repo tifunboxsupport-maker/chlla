@@ -7,6 +7,7 @@ import Modal from "../../components/common/Modal";
 import Select from "../../components/common/Select";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
 
@@ -33,6 +34,7 @@ export default function AdminToursPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
 
   const [tours, setTours] = useState([]);
   const [tourCategories, setTourCategories] = useState([]);
@@ -86,16 +88,16 @@ export default function AdminToursPage() {
     try {
       if (tab === "tours") {
         const [res, catRes] = await Promise.all([
-          adminService.listTours({ limit: 30, ...(search ? { search } : {}) }),
+          adminService.listTours({ limit: 30, ...(debouncedSearch ? { search: debouncedSearch } : {}) }),
           adminService.listTourCategories().catch(() => ({ categories: [] })),
         ]);
         setTours(res.items || res.tours || res.data || (Array.isArray(res) ? res : []));
         setTourCategories(catRes.categories || catRes.items || (Array.isArray(catRes) ? catRes : []));
       } else if (tab === "destinations") {
-        const res = await adminService.listDestinations({ limit: 50, ...(search ? { search } : {}) });
+        const res = await adminService.listDestinations({ limit: 50, ...(debouncedSearch ? { search: debouncedSearch } : {}) });
         setDestinations(res.items || res.destinations || res.data || (Array.isArray(res) ? res : []));
       } else if (tab === "enquiries") {
-        const res = await adminService.listEnquiries({ limit: 30, ...(search ? { search } : {}) });
+        const res = await adminService.listEnquiries({ limit: 30, ...(debouncedSearch ? { search: debouncedSearch } : {}) });
         setEnquiries(res.items || res.enquiries || res.data || (Array.isArray(res) ? res : []));
       } else if (tab === "departures") {
         const [depRes, tourRes] = await Promise.all([
@@ -126,7 +128,7 @@ export default function AdminToursPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, search]);
+  }, [tab, debouncedSearch]);
 
   useEffect(() => {
     loadData();

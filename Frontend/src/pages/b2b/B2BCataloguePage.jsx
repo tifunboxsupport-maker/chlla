@@ -364,7 +364,7 @@ export default function B2BCataloguePage() {
                 >
                   <div>
                     <Link
-                      to={`/tours/${t.slug || t._id}`}
+                      to={`/tours/${t.slug || t._id}?source=b2b`}
                       className="relative block h-44 w-full overflow-hidden bg-slate-100"
                     >
                       <img
@@ -393,7 +393,7 @@ export default function B2BCataloguePage() {
                         </span>
                       </div>
                       <Link
-                        to={`/tours/${t.slug || t._id}`}
+                        to={`/tours/${t.slug || t._id}?source=b2b`}
                         className="mt-1.5 block font-display text-lg font-extrabold text-slate-900 hover:text-[#0B2559]"
                       >
                         {t.name || t.title}
@@ -424,7 +424,7 @@ export default function B2BCataloguePage() {
 
                   <div className="flex gap-2 px-5 pb-5">
                     <Link
-                      to={`/tours/${t.slug || t._id}`}
+                      to={`/tours/${t.slug || t._id}?source=b2b`}
                       className="flex-1 rounded-xl border border-slate-300 py-2.5 text-center text-xs font-bold text-slate-800 transition hover:bg-slate-50"
                     >
                       View Details

@@ -1,14 +1,12 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   CalendarCheck,
+  ChevronLeft,
   CreditCard,
   Headphones,
-  Heart,
   LayoutDashboard,
-  MapPin,
   Settings,
-  Star,
   User,
 } from "lucide-react";
 import PageContainer from "../components/layout/PageContainer";
@@ -18,23 +16,41 @@ const ACCOUNT_NAV = [
   { to: "/account/bookings", label: "My Bookings", icon: CalendarCheck },
   { to: "/account/payments", label: "Payments & Refunds", icon: CreditCard },
   { to: "/account/notifications", label: "Notifications", icon: Bell },
-  { to: "/account/support", label: "Support Tickets", icon: Headphones },
-  { to: "/account/reviews", label: "My Reviews", icon: Star },
-  { to: "/account/wishlist", label: "Saved Items", icon: Heart },
+  { to: "/account/support", label: "Support", icon: Headphones },
   { to: "/account/profile", label: "My Profile", icon: User },
-  { to: "/account/addresses", label: "Saved Addresses", icon: MapPin },
   { to: "/account/settings", label: "Account Security", icon: Settings },
 ];
 
 export default function AccountLayout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isAccountRoot = pathname === "/account" || pathname === "/account/";
+  const currentNav = ACCOUNT_NAV.find(
+    (item) => !item.end && pathname.startsWith(item.to)
+  );
 
   return (
-    <PageContainer className="py-5 sm:py-8">
-      <div className="grid gap-6 lg:grid-cols-12">
-        <aside className={`min-w-0 lg:col-span-3 ${isAccountRoot ? "hidden lg:block" : ""}`}>
-          <nav className="flex flex-row gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-col">
+    <PageContainer className="pb-24 pt-3 sm:py-8 lg:pb-8">
+      {/* Native-app Back Header on mobile subpages (no website horizontal nav bar) */}
+      {!isAccountRoot && (
+        <div className="mb-3 flex items-center gap-2.5 lg:hidden">
+          <button
+            type="button"
+            onClick={() => navigate("/account")}
+            aria-label="Back to Profile"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs active:scale-95"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <span className="text-sm font-bold text-slate-900">
+            {currentNav?.label || "Account"}
+          </span>
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
+        <aside className="hidden min-w-0 lg:col-span-3 lg:block">
+          <nav className="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-2">
             {ACCOUNT_NAV.map((item) => {
               const Icon = item.icon;
               return (

@@ -9,6 +9,7 @@ import Seo from "../../components/common/Seo";
 import { EmptyState, LoadingState } from "../../components/common/StateViews";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import { hasPermission } from "../../routes/AdminRoute";
 import { adminService } from "../../services/admin.service";
 import {
@@ -53,6 +54,7 @@ export default function AdminBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [quickView, setQuickView] = useState("ALL");
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [paymentFilter, setPaymentFilter] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
   const [page, setPage] = useState(1);
@@ -73,7 +75,7 @@ export default function AdminBookingsPage() {
         adminService.listBookings({
           page,
           limit: 15,
-          search: search || undefined,
+          search: debouncedSearch || undefined,
           bookingCategory: view.category || undefined,
           bookingStatus: view.status || undefined,
           paymentStatus: paymentFilter || undefined,
@@ -90,7 +92,7 @@ export default function AdminBookingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [quickView, search, paymentFilter, sortBy, page, toast]);
+  }, [quickView, debouncedSearch, paymentFilter, sortBy, page, toast]);
 
   useEffect(() => {
     loadBookings();

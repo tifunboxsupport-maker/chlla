@@ -4,6 +4,7 @@ import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import Input from "../../components/common/Input";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
+import { useDebouncedValue, useThrottledCallback } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatDateTime } from "../../utils/formatters";
 
@@ -11,6 +12,7 @@ export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,7 +24,7 @@ export default function AdminCustomersPage() {
       const res = await adminService.listCustomers({
         page,
         limit: 20,
-        ...(search ? { search } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
       });
       setCustomers(res.items || res.customers || res.data || (Array.isArray(res) ? res : []));
       setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
@@ -31,7 +33,9 @@ export default function AdminCustomersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, debouncedSearch]);
+
+  const throttledRefresh = useThrottledCallback(loadCustomers, 800);
 
   useEffect(() => {
     loadCustomers();
@@ -46,7 +50,7 @@ export default function AdminCustomersPage() {
             View B2C customer accounts, loyalty status, and contact details.
           </p>
         </div>
-        <Button variant="outline" onClick={loadCustomers}>
+        <Button variant="outline" onClick={throttledRefresh}>
           Refresh
         </Button>
       </div>

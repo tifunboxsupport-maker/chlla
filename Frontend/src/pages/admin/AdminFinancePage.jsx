@@ -7,6 +7,7 @@ import Modal from "../../components/common/Modal";
 import { EmptyState, ErrorState, LoadingState } from "../../components/common/StateViews";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useDebouncedValue } from "../../hooks/useDebounce";
 import { hasPermission } from "../../routes/AdminRoute";
 import adminService from "../../services/admin.service";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
@@ -31,6 +32,7 @@ export default function AdminFinancePage() {
   const [payments, setPayments] = useState([]);
   const [refunds, setRefunds] = useState([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 400);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -42,10 +44,10 @@ export default function AdminFinancePage() {
     setError("");
     try {
       if (tab === "payments") {
-        const res = await adminService.listPayments({ limit: 40, ...(search ? { search } : {}) });
+        const res = await adminService.listPayments({ limit: 40, ...(debouncedSearch ? { search: debouncedSearch } : {}) });
         setPayments(res.items || res.payments || res.data || (Array.isArray(res) ? res : []));
       } else {
-        const res = await adminService.listRefunds({ limit: 40, ...(search ? { search } : {}) });
+        const res = await adminService.listRefunds({ limit: 40, ...(debouncedSearch ? { search: debouncedSearch } : {}) });
         setRefunds(res.items || res.refunds || res.data || (Array.isArray(res) ? res : []));
       }
     } catch (err) {
@@ -53,7 +55,7 @@ export default function AdminFinancePage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, search]);
+  }, [tab, debouncedSearch]);
 
   useEffect(() => {
     loadFinance();

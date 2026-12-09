@@ -51,20 +51,22 @@ export default function PaymentHistoryPage() {
   return (
     <>
       <Seo title="Payments & Refunds" canonicalPath="/account/payments" />
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Payments &amp; Refunds</h1>
-            <p className="text-sm text-slate-600">
-              View your transaction history, payment statuses, and refund progress.
+            <h1 className="font-display text-xl font-black text-slate-900 sm:text-2xl">
+              Payments &amp; Refunds
+            </h1>
+            <p className="text-xs text-slate-500 sm:text-sm">
+              Transactions, payment statuses &amp; refunds
             </p>
           </div>
-          <Button variant="outline" onClick={loadData}>
+          <Button size="sm" variant="outline" onClick={loadData}>
             Refresh
           </Button>
         </div>
 
-        <div className="flex w-fit gap-2 rounded-xl bg-slate-100 p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 sm:flex sm:w-fit">
           {[
             { id: "payments", label: `Payments (${payments.length})` },
             { id: "refunds", label: `Refunds (${refunds.length})` },
@@ -73,8 +75,8 @@ export default function PaymentHistoryPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                tab === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                tab === item.id ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {item.label}
@@ -93,7 +95,55 @@ export default function PaymentHistoryPage() {
               description="Your online payments for vehicle and tour bookings will appear here."
             />
           ) : (
-            <Card className="overflow-hidden">
+            <>
+              {/* Mobile App Cards */}
+              <div className="space-y-3 md:hidden">
+                {payments.map((pay) => (
+                  <Card key={pay._id} className="rounded-2xl p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-xs font-bold text-[#0B2559]">
+                          {pay.transactionRef || pay.gatewayPaymentId || pay._id}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Booking:{" "}
+                          <span className="font-semibold text-slate-800">
+                            {pay.bookingId?.bookingReference || "—"}
+                          </span>
+                        </p>
+                      </div>
+                      <Badge tone={STATUS_TONE[pay.status] || "slate"}>{pay.status}</Badge>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <div>
+                        <p className="text-[11px] font-medium text-slate-500">
+                          {pay.gateway || "RAZORPAY"} {pay.method ? `• ${pay.method}` : ""}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {formatDateTime(pay.createdAt)}
+                        </p>
+                      </div>
+                      <p className="font-display text-lg font-black text-slate-900">
+                        {formatCurrency(pay.amount || 0, pay.currency || "INR")}
+                      </p>
+                    </div>
+
+                    {pay.bookingId?._id && (
+                      <Link to={`/account/bookings/${pay.bookingId._id}`} className="mt-3 block">
+                        <Button size="sm" variant="outline" className="w-full rounded-xl">
+                          {["FAILED", "CREATED", "PENDING"].includes(pay.status)
+                            ? "Retry / View Booking"
+                            : "View Booking"}
+                        </Button>
+                      </Link>
+                    )}
+                  </Card>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <Card className="hidden overflow-hidden md:block">
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                   <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -147,6 +197,7 @@ export default function PaymentHistoryPage() {
                 </table>
               </div>
             </Card>
+            </>
           )
         ) : refunds.length === 0 ? (
           <EmptyState

@@ -19,6 +19,7 @@ import {
   Shield,
   Star,
   Tag,
+  UserPlus,
   Users,
   Wallet,
   X,
@@ -77,6 +78,12 @@ const NAV_GROUPS = [
   {
     label: "Customers & Partners",
     items: [
+      {
+        to: "/admin/leads",
+        label: "CRM & Leads",
+        icon: UserPlus,
+        permission: "bookings.read",
+      },
       {
         to: "/admin/customers",
         label: "Customers",

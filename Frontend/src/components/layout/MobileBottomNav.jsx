@@ -13,7 +13,11 @@ export default function MobileBottomNav() {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
 
-  if (HIDE_ON_ROUTES.has(pathname) || pathname.startsWith("/tours/")) {
+  if (
+    HIDE_ON_ROUTES.has(pathname) ||
+    pathname.startsWith("/tours/") ||
+    pathname.startsWith("/vehicles/")
+  ) {
     return null;
   }
 

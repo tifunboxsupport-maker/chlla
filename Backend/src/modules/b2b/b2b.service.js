@@ -23,6 +23,7 @@ import {
 import { ApiError } from "../../utils/ApiError.js";
 import { addMoney, roundMoney, subtractMoney } from "../../utils/money.js";
 import { notifyB2BAgent } from "./b2bWorkspace.service.js";
+import { groupIdenticalVehicles } from "../vehicle/vehicle.service.js";
 import {
   hashToken,
   signAccessToken,
@@ -433,6 +434,7 @@ export const getB2BCatalogueAndRates = async (userId) => {
       });
       return {
         ...v,
+        registrationNumber: undefined,
         samplePricing: {
           ...quote,
           perKmRate: vp?.perKmRate || 0,
@@ -442,6 +444,8 @@ export const getB2BCatalogueAndRates = async (userId) => {
       };
     })
   );
+
+  const groupedVehicles = groupIdenticalVehicles(enrichedVehicles);
 
   const enrichedTours = await Promise.all(
     tours.map(async (t) => {
@@ -473,7 +477,7 @@ export const getB2BCatalogueAndRates = async (userId) => {
       commissionMethod: account.commissionMethod,
       commissionConfig: account.commissionConfig,
     },
-    vehicles: enrichedVehicles,
+    vehicles: groupedVehicles,
     tours: enrichedTours,
   };
 };
