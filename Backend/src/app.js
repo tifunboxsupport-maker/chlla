@@ -54,7 +54,12 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || env.CORS_ORIGINS.includes(origin)) {
+      const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : "";
+      if (
+        !normalizedOrigin ||
+        env.CORS_ORIGINS.includes(normalizedOrigin) ||
+        normalizedOrigin.endsWith(".vercel.app")
+      ) {
         return callback(null, true);
       }
       return callback(new ApiError(403, "Origin not allowed by CORS"));

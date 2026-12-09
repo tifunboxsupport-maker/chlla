@@ -50,7 +50,13 @@ if (!parsed.success) {
 
 export const env = {
   ...parsed.data,
-  CORS_ORIGINS: parsed.data.CORS_ORIGIN.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  CORS_ORIGINS: Array.from(
+    new Set([
+      ...parsed.data.CORS_ORIGIN.split(",")
+        .map((origin) => origin.trim().replace(/\/+$/, ""))
+        .filter(Boolean),
+      "https://chlla.vercel.app",
+      "http://localhost:5173",
+    ])
+  ),
 };

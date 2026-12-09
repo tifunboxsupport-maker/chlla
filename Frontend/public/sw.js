@@ -29,8 +29,12 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => caches.match("/"))
+      fetch(request).catch(async () => (await caches.match("/")) || Response.error())
     );
+    return;
+  }
+
+  if (!url.pathname.startsWith("/assets/") && !url.pathname.startsWith("/images/") && url.pathname !== "/manifest.webmanifest") {
     return;
   }
 
@@ -38,13 +42,15 @@ self.addEventListener("fetch", (event) => {
     caches.match(request).then(
       (cached) =>
         cached ||
-        fetch(request).then((res) => {
-          if (res.ok && (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/images/"))) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
-          }
-          return res;
-        })
+        fetch(request)
+          .then((res) => {
+            if (res.ok && (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/images/"))) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => Response.error())
     )
   );
 });
