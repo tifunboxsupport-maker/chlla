@@ -386,15 +386,18 @@ export default function TourBookPage() {
                   onChange={(e) =>
                     setBookingForm((p) => ({ ...p, tourDepartureId: e.target.value }))
                   }
-                  options={departures.map((d) => ({
-                    value: d._id,
-                    label: `${new Date(d.departureDate).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })} (${d.remainingCapacity} seats left)`,
-                  }))}
-                />
+                >
+                  {departures.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {new Date(d.departureDate).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      ({d.remainingCapacity} seats left)
+                    </option>
+                  ))}
+                </Select>
               )}
             </div>
 
@@ -465,14 +468,14 @@ export default function TourBookPage() {
                       }));
                     }
                   }}
-                  options={[
-                    { value: "", label: "New / Manual Customer Entry" },
-                    ...savedCustomers.map((c) => ({
-                      value: c._id,
-                      label: `${c.fullName} (${c.phone})`,
-                    })),
-                  ]}
-                />
+                >
+                  <option value="">New / Manual Customer Entry</option>
+                  {savedCustomers.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.fullName} ({c.phone})
+                    </option>
+                  ))}
+                </Select>
               )}
 
               <div className="grid gap-3 sm:grid-cols-2">
