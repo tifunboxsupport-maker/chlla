@@ -597,9 +597,7 @@ export default function TourDetailsPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    document
-                      .getElementById("customize-tour")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    navigate(`/tours/${tour.slug || tour.id}/book${isB2B ? "?source=b2b" : ""}`)
                   }
                   className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
                 >
@@ -786,7 +784,9 @@ export default function TourDetailsPage() {
             </div>
             <button
               type="button"
-              onClick={() => setBookingModalOpen(true)}
+              onClick={() =>
+                navigate(`/tours/${tour.slug || tour.id}/book${isB2B ? "?source=b2b" : ""}`)
+              }
               className="rounded-full bg-slate-950 px-7 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#0B2559] active:scale-[0.98]"
             >
               Book now

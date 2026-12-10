@@ -18,6 +18,7 @@ const VehicleBookPage = lazy(() => import("./pages/vehicles/VehicleBookPage"));
 const HotelsPage = lazy(() => import("./pages/hotels/HotelsPage"));
 const ToursPage = lazy(() => import("./pages/tours/ToursPage"));
 const TourDetailsPage = lazy(() => import("./pages/tours/TourDetailsPage"));
+const TourBookPage = lazy(() => import("./pages/tours/TourBookPage"));
 
 const ServiceLandingPage = lazy(() => import("./pages/cms/ServiceLandingPage"));
 const DestinationsPage = lazy(() => import("./pages/cms/DestinationsPage"));
@@ -102,6 +103,7 @@ export default function App() {
                 <Route path="/hotels" element={<HotelsPage />} />
                 <Route path="/tours" element={<ToursPage />} />
                 <Route path="/tours/:id" element={<TourDetailsPage />} />
+                <Route path="/tours/:id/book" element={<TourBookPage />} />
 
                 {/* Varanasi & Outstation SEO Service Landing Pages */}
                 <Route
