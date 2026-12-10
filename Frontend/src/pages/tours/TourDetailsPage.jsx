@@ -577,7 +577,39 @@ export default function TourDetailsPage() {
             </div>
 
             {/* Tour Details Section (adapted from Property details) */}
-            <div className="mt-6">
+            {/* Quick Navigation Pills (Visible Above the Fold on Mobile & Desktop) */}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {tour.itinerary?.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("day-wise-itinerary")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0B2559] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-900"
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  Check Day-Wise Plan ({tour.itinerary.length} Days)
+                </button>
+              )}
+              {!isFixture && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("customize-tour")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  Customize &amp; Add-ons
+                </button>
+              )}
+            </div>
+
+            <div className="mt-5">
               <h2 className="font-display text-base font-extrabold text-slate-900">
                 Tour details
               </h2>
@@ -621,11 +653,14 @@ export default function TourDetailsPage() {
             </div>
 
             {/* Expandable Day-by-Day Itinerary */}
-            <TourItineraryAccordion itinerary={tour.itinerary} />
+            <div id="day-wise-itinerary" className="scroll-mt-4">
+              <TourItineraryAccordion itinerary={tour.itinerary} />
+            </div>
 
             {/* Dynamic Tour Customization & Live Pricing */}
             {!isFixture && (
-              <TourCustomizationPanel
+              <div id="customize-tour" className="scroll-mt-4">
+                <TourCustomizationPanel
                 customization={customization}
                 adults={Number(bookingForm.adults || 1)}
                 childrenCount={Number(bookingForm.children || 0)}
@@ -665,6 +700,7 @@ export default function TourDetailsPage() {
                 estimate={estimate}
                 estimating={estimating}
               />
+              </div>
             )}
 
             {/* Inclusions */}
