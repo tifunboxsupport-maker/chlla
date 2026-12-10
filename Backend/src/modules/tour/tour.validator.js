@@ -342,6 +342,16 @@ export const calculateTourPriceSchema = {
       selectedActivityCodes: z
         .array(z.string().trim().toUpperCase())
         .default([]),
+      selectedAccommodationCategoryId: objectIdSchema.optional().nullable(),
+      selectedRoomCategoryId: objectIdSchema.optional().nullable(),
+      selectedAddons: z
+        .array(
+          z.object({
+            addonId: objectIdSchema,
+            quantity: z.coerce.number().int().min(1).max(100).default(1),
+          })
+        )
+        .default([]),
     })
     .strict(),
 };

@@ -1141,6 +1141,9 @@ export const createTourBooking = async (actorUser, payload) => {
     selectedHotelUpgradeIndex: payload.selectedHotelUpgradeIndex,
     selectedTransportUpgradeIndex: payload.selectedTransportUpgradeIndex,
     selectedActivityCodes: payload.selectedActivityCodes,
+    selectedAccommodationCategoryId: payload.selectedAccommodationCategoryId,
+    selectedRoomCategoryId: payload.selectedRoomCategoryId,
+    selectedAddons: payload.selectedAddons,
   });
 
   const roomCap = ROOM_CAPACITY[payload.roomSharingOption] || 2;
@@ -1318,13 +1321,23 @@ export const createTourBooking = async (actorUser, payload) => {
           },
           accommodationAllocation: {
             roomSharingOption: payload.roomSharingOption,
-            roomsReserved: roomsNeeded,
+            roomsReserved: estimate.selectedAccommodationDetail?.roomsNeeded || roomsNeeded,
             hotels: allocatedHotels,
+            selectedAccommodationDetail: estimate.selectedAccommodationDetail || null,
           },
           tourOptions: {
             selectedHotelUpgradeIndex: payload.selectedHotelUpgradeIndex ?? null,
             selectedTransportUpgradeIndex: payload.selectedTransportUpgradeIndex ?? null,
             selectedActivityCodes: payload.selectedActivityCodes || [],
+            selectedAccommodationCategoryId: payload.selectedAccommodationCategoryId || null,
+            selectedRoomCategoryId: payload.selectedRoomCategoryId || null,
+            selectedAccommodationDetail: estimate.selectedAccommodationDetail || null,
+            selectedAddons: estimate.selectedAddonsDetails || [],
+            sightseeingSnapshot: (tour.itinerary || []).map((d) => ({
+              dayNumber: d.dayNumber,
+              title: d.title,
+              sightseeingPlaces: d.sightseeingPlaces || [],
+            })),
           },
           fareBreakdown: estimate.breakdown,
           currency: estimate.currency || "INR",

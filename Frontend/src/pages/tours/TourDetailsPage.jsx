@@ -22,6 +22,8 @@ import Seo from "../../components/common/Seo";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import PageContainer from "../../components/layout/PageContainer";
 import { PublicReviewsSection } from "../../components/reviews/PublicReviewsSection";
+import TourCustomizationPanel from "../../components/tours/TourCustomizationPanel";
+import TourItineraryAccordion from "../../components/tours/TourItineraryAccordion";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useDebouncedValue } from "../../hooks/useDebounce";
@@ -80,6 +82,10 @@ export default function TourDetailsPage() {
   });
   const [estimate, setEstimate] = useState(null);
   const [estimating, setEstimating] = useState(false);
+  const [customization, setCustomization] = useState(null);
+  const [selectedAccId, setSelectedAccId] = useState("");
+  const [selectedRoomId, setSelectedRoomId] = useState("");
+  const [selectedAddonsMap, setSelectedAddonsMap] = useState({});
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -90,7 +96,10 @@ export default function TourDetailsPage() {
       .getTourBySlug(id)
       .then(async (live) => {
         if (!active) return;
-        const deps = await tourService.getTourDepartures(live._id).catch(() => []);
+        const [deps, cust] = await Promise.all([
+          tourService.getTourDepartures(live._id).catch(() => []),
+          tourService.getTourCustomization(live._id).catch(() => null),
+        ]);
         if (!active) return;
         const rawImgs = (live.images || []).map((im) => im.url).filter(Boolean);
         const gallery = rawImgs.length >= 4 ? rawImgs : [...rawImgs, ...FALLBACK_IMAGES].slice(0, 4);
@@ -112,6 +121,13 @@ export default function TourDetailsPage() {
             day: d.dayNumber,
             title: d.title,
             details: d.description,
+            approximateTimings: d.approximateTimings || "",
+            activityItems: d.activityItems || [],
+            activities: d.activities || [],
+            sightseeingIds: d.sightseeingIds || [],
+            sightseeingPlaces: d.sightseeingPlaces || [],
+            images: d.images || [],
+            specialInstructions: d.specialInstructions || "",
           })),
           inclusions: live.inclusions || [],
           exclusions: live.exclusions || [],
@@ -121,6 +137,14 @@ export default function TourDetailsPage() {
           reviewCount: live.reviewCount || 124,
         });
         setDepartures(deps || []);
+        setCustomization(cust);
+        if (cust?.accommodationOptions?.length) {
+          const defAcc = cust.accommodationOptions.find((a) => a.isDefault) || cust.accommodationOptions[0];
+          setSelectedAccId(defAcc._id);
+          if (defAcc.rooms?.length) {
+            setSelectedRoomId(defAcc.rooms[0]._id);
+          }
+        }
         if (deps?.length) {
           setBookingForm((prev) => ({
             ...prev,
@@ -198,17 +222,70 @@ export default function TourDetailsPage() {
     }
   };
 
+  // Auto-calculate backend-validated tour price whenever selections change
+  useEffect(() => {
+    if (!tour || isFixture || isB2B) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      setEstimating(true);
+      try {
+        const selectedAddons = Object.entries(selectedAddonsMap)
+          .filter(([, qty]) => qty > 0)
+          .map(([addonId, quantity]) => ({ addonId, quantity }));
+        const est = await bookingService.estimateTourBooking({
+          tourPackageId: tour.id,
+          ...(bookingForm.tourDepartureId ? { tourDepartureId: bookingForm.tourDepartureId } : { travelDate: bookingForm.travelDate }),
+          adults: Number(bookingForm.adults || 1),
+          children: Number(bookingForm.children || 0),
+          infants: Number(bookingForm.infants || 0),
+          roomSharingOption: bookingForm.roomSharingOption,
+          ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
+          ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
+          selectedAddons,
+        });
+        if (active) setEstimate(est);
+      } catch {
+        // silent fallback to base price
+      } finally {
+        if (active) setEstimating(false);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [
+    tour,
+    isFixture,
+    isB2B,
+    bookingForm.tourDepartureId,
+    bookingForm.travelDate,
+    bookingForm.adults,
+    bookingForm.children,
+    bookingForm.infants,
+    bookingForm.roomSharingOption,
+    selectedAccId,
+    selectedRoomId,
+    selectedAddonsMap,
+  ]);
+
   const handleCalculateEstimate = async () => {
-    if (!tour || isFixture || !bookingForm.tourDepartureId) return;
+    if (!tour || isFixture) return;
     setEstimating(true);
     try {
+      const selectedAddons = Object.entries(selectedAddonsMap)
+        .filter(([, qty]) => qty > 0)
+        .map(([addonId, quantity]) => ({ addonId, quantity }));
       const est = await bookingService.estimateTourBooking({
         tourPackageId: tour.id,
-        tourDepartureId: bookingForm.tourDepartureId,
+        ...(bookingForm.tourDepartureId ? { tourDepartureId: bookingForm.tourDepartureId } : { travelDate: bookingForm.travelDate }),
         adults: Number(bookingForm.adults || 1),
         children: Number(bookingForm.children || 0),
         infants: Number(bookingForm.infants || 0),
         roomSharingOption: bookingForm.roomSharingOption,
+        ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
+        ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
+        selectedAddons,
       });
       setEstimate(est);
     } catch (err) {
@@ -298,6 +375,9 @@ export default function TourDetailsPage() {
         setBookingSubmitting(false);
         return;
       }
+      const selectedAddons = Object.entries(selectedAddonsMap)
+        .filter(([, qty]) => qty > 0)
+        .map(([addonId, quantity]) => ({ addonId, quantity }));
       const res = await bookingService.createTourBooking({
         tourPackageId: tour.id,
         tourDepartureId: bookingForm.tourDepartureId,
@@ -305,6 +385,9 @@ export default function TourDetailsPage() {
         children: Number(bookingForm.children || 0),
         infants: Number(bookingForm.infants || 0),
         roomSharingOption: bookingForm.roomSharingOption,
+        ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
+        ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
+        selectedAddons,
         contactDetails: {
           fullName: bookingForm.contactName || user?.fullName,
           email: bookingForm.contactEmail || user?.email,
@@ -537,26 +620,51 @@ export default function TourDetailsPage() {
               </div>
             </div>
 
-            {/* Itinerary & Included Hotels */}
-            {tour.itinerary?.length > 0 && (
-              <div className="mt-6 border-t border-slate-100 pt-5">
-                <h2 className="font-display text-base font-extrabold text-slate-900">
-                  Day-by-day itinerary
-                </h2>
-                <div className="mt-3 space-y-2.5">
-                  {tour.itinerary.map((item) => (
-                    <div
-                      key={item.day}
-                      className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5"
-                    >
-                      <p className="text-xs font-extrabold text-[#0B2559]">
-                        Day {item.day}: {item.title}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-600">{item.details}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            {/* Expandable Day-by-Day Itinerary */}
+            <TourItineraryAccordion itinerary={tour.itinerary} />
+
+            {/* Dynamic Tour Customization & Live Pricing */}
+            {!isFixture && (
+              <TourCustomizationPanel
+                customization={customization}
+                adults={Number(bookingForm.adults || 1)}
+                childrenCount={Number(bookingForm.children || 0)}
+                infants={Number(bookingForm.infants || 0)}
+                onChangeTravellers={(field, val) =>
+                  setBookingForm((prev) => ({ ...prev, [field]: String(val) }))
+                }
+                selectedAccId={selectedAccId}
+                onSelectAcc={(acc) => {
+                  setSelectedAccId(acc._id);
+                  setSelectedRoomId(acc.rooms?.[0]?._id || "");
+                }}
+                selectedRoomId={selectedRoomId}
+                onSelectRoom={(rid) => setSelectedRoomId(rid)}
+                selectedAddonsMap={selectedAddonsMap}
+                onToggleAddon={(addon) =>
+                  setSelectedAddonsMap((prev) => {
+                    const current = prev[addon._id] || 0;
+                    if (current > 0) {
+                      const next = { ...prev };
+                      delete next[addon._id];
+                      return next;
+                    }
+                    return { ...prev, [addon._id]: 1 };
+                  })
+                }
+                onChangeAddonQty={(addon, nextQty) =>
+                  setSelectedAddonsMap((prev) => {
+                    if (nextQty <= 0) {
+                      const next = { ...prev };
+                      delete next[addon._id];
+                      return next;
+                    }
+                    return { ...prev, [addon._id]: nextQty };
+                  })
+                }
+                estimate={estimate}
+                estimating={estimating}
+              />
             )}
 
             {/* Inclusions */}

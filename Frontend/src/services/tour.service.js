@@ -17,6 +17,10 @@ export const tourService = {
     const { data } = await api.get(`/tours/${tourId}/departures`);
     return data.data.departures;
   },
+  async getTourCustomization(tourId) {
+    const { data } = await api.get(`/tours/${tourId}/customization`);
+    return data.data.customization;
+  },
   async createEnquiry(payload) {
     const { data } = await api.post("/tour-enquiries", payload);
     return data.data.enquiry;

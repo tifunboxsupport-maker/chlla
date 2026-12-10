@@ -22,7 +22,30 @@ const itineraryDaySubSchema = new mongoose.Schema(
     startingLocation: { type: String, trim: true, default: "" },
     endingLocation: { type: String, trim: true, default: "" },
     activities: { type: [{ type: String, trim: true }], default: [] },
+    activityItems: {
+      type: [
+        {
+          title: { type: String, trim: true, required: true },
+          time: { type: String, trim: true, default: "" },
+          description: { type: String, trim: true, default: "" },
+          sightseeingId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "SightseeingLocation",
+            default: null,
+          },
+        },
+      ],
+      default: [],
+    },
+    sightseeingIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "SightseeingLocation",
+      },
+    ],
     sightseeingPlaces: { type: [{ type: String, trim: true }], default: [] },
+    inclusions: { type: [{ type: String, trim: true }], default: [] },
+    exclusions: { type: [{ type: String, trim: true }], default: [] },
     approximateTimings: { type: String, trim: true, default: "" },
     mealsIncluded: { type: [{ type: String, trim: true }], default: [] },
     hotelId: {
@@ -164,6 +187,53 @@ const tourPackageSchema = new mongoose.Schema(
     },
 
     itinerary: { type: [itineraryDaySubSchema], default: [] },
+
+    accommodationOptions: {
+      type: [
+        {
+          accommodationCategoryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "AccommodationCategory",
+            required: true,
+          },
+          roomCategoryIds: [
+            {
+              type: mongoose.Schema.Types.ObjectId,
+              ref: "RoomCategory",
+            },
+          ],
+          additionalPrice: { type: Number, min: 0, default: 0 },
+          pricingUnit: {
+            type: String,
+            enum: ["PER_PERSON", "PER_ROOM", "PER_VEHICLE", "PER_DAY", "PER_BOOKING"],
+            default: "PER_BOOKING",
+          },
+          isDefault: { type: Boolean, default: false },
+          isEnabled: { type: Boolean, default: true },
+          notes: { type: String, trim: true, default: "" },
+        },
+      ],
+      default: [],
+    },
+    roomCategoryOverrides: {
+      type: [
+        {
+          roomCategoryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "RoomCategory",
+            required: true,
+          },
+          additionalPrice: { type: Number, min: 0, default: 0 },
+          pricingUnit: {
+            type: String,
+            enum: ["PER_PERSON", "PER_ROOM", "PER_VEHICLE", "PER_DAY", "PER_BOOKING"],
+            default: "PER_BOOKING",
+          },
+          isEnabled: { type: Boolean, default: true },
+        },
+      ],
+      default: [],
+    },
 
     approvalStatus: {
       type: String,

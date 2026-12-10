@@ -144,6 +144,16 @@ export const estimateTourBookingSchema = {
     selectedHotelUpgradeIndex: z.coerce.number().int().min(0).optional(),
     selectedTransportUpgradeIndex: z.coerce.number().int().min(0).optional(),
     selectedActivityCodes: z.array(z.string().trim().toUpperCase()).default([]),
+    selectedAccommodationCategoryId: objectIdSchema.optional().nullable(),
+    selectedRoomCategoryId: objectIdSchema.optional().nullable(),
+    selectedAddons: z
+      .array(
+        z.object({
+          addonId: objectIdSchema,
+          quantity: z.coerce.number().int().min(1).max(100).default(1),
+        })
+      )
+      .default([]),
   }),
 };
 
@@ -158,6 +168,16 @@ export const createTourBookingSchema = {
     selectedHotelUpgradeIndex: z.coerce.number().int().min(0).optional(),
     selectedTransportUpgradeIndex: z.coerce.number().int().min(0).optional(),
     selectedActivityCodes: z.array(z.string().trim().toUpperCase()).default([]),
+    selectedAccommodationCategoryId: objectIdSchema.optional().nullable(),
+    selectedRoomCategoryId: objectIdSchema.optional().nullable(),
+    selectedAddons: z
+      .array(
+        z.object({
+          addonId: objectIdSchema,
+          quantity: z.coerce.number().int().min(1).max(100).default(1),
+        })
+      )
+      .default([]),
     contactDetails: z.object({
       fullName: z.string().trim().min(2).max(120),
       email: z.string().trim().email().toLowerCase(),

@@ -717,7 +717,8 @@ export const getPublicTourBySlug = async (slug) => {
     .populate("categoryId", "name slug")
     .populate("destinationIds", "name slug country city")
     .populate("linkedHotels.hotelId", "name slug starRating city")
-    .populate("linkedTransport.vehicleCategoryId", "name slug vehicleType");
+    .populate("linkedTransport.vehicleCategoryId", "name slug vehicleType")
+    .populate("itinerary.sightseeingIds", "name city category defaultDuration bestTimeToVisit imageUrl shortDescription");
 
   if (!tour) throw new ApiError(404, "Tour package not found");
   const basePricing = await TourPricing.findOne({

@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 import { validate } from "../../middlewares/validate.js";
 import * as tourController from "./tour.controller.js";
 import * as tourOpsController from "./tourOperations.controller.js";
+import * as tourCustomizationController from "./tourCustomization.controller.js";
 import {
   calculateTourPriceSchema,
   createEnquirySchema,
@@ -57,6 +58,11 @@ publicTourRouter.get(
   "/tours/:id/accommodations",
   validate(idParamSchema),
   tourOpsController.getPublicTourAccommodations
+);
+publicTourRouter.get(
+  "/tours/:id/customization",
+  validate(idParamSchema),
+  tourCustomizationController.getPublicTourCustomization
 );
 publicTourRouter.get(
   "/tours/:slug",

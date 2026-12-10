@@ -114,6 +114,17 @@ export { TourPricing } from "./TourPricing.model.js";
 export { TourDeparture, DEPARTURE_STATUSES } from "./TourDeparture.model.js";
 export { TourEnquiry, ENQUIRY_STATUSES } from "./TourEnquiry.model.js";
 export {
+  SightseeingLocation,
+  SIGHTSEEING_CATEGORIES,
+} from "./SightseeingLocation.model.js";
+export {
+  AccommodationCategory,
+  PRICING_UNITS,
+} from "./AccommodationCategory.model.js";
+export { RoomCategory } from "./RoomCategory.model.js";
+export { TourAddonCategory } from "./TourAddonCategory.model.js";
+export { TourAddon, ADDON_SCOPES } from "./TourAddon.model.js";
+export {
   SupportTicket,
   TICKET_CATEGORIES,
   TICKET_STATUSES,

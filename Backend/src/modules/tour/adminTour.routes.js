@@ -3,6 +3,7 @@ import { requirePermission } from "../../middlewares/auth.middleware.js";
 import { validate } from "../../middlewares/validate.js";
 import * as tourController from "./tour.controller.js";
 import * as tourOpsController from "./tourOperations.controller.js";
+import * as tourCustomizationController from "./tourCustomization.controller.js";
 import {
   adminUpdateEnquirySchema,
   adminUpdateTourStatusSchema,
@@ -155,6 +156,126 @@ adminTourRouter.patch(
   "/tour-bookings/:id/allocations/:allocationId",
   requirePermission("bookings.manage"),
   tourOpsController.updateTourBookingAllocation
+);
+
+// Sightseeing Database
+adminTourRouter.get(
+  "/sightseeing",
+  requirePermission("tours.read"),
+  tourCustomizationController.listSightseeingLocations
+);
+adminTourRouter.post(
+  "/sightseeing",
+  requirePermission("tours.manage"),
+  tourCustomizationController.createSightseeingLocation
+);
+adminTourRouter.patch(
+  "/sightseeing/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateSightseeingLocation
+);
+adminTourRouter.delete(
+  "/sightseeing/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.deleteSightseeingLocation
+);
+
+// Accommodation & Room Categories
+adminTourRouter.get(
+  "/accommodation-categories",
+  requirePermission("tours.read"),
+  tourCustomizationController.listAccommodationCategories
+);
+adminTourRouter.post(
+  "/accommodation-categories",
+  requirePermission("tours.manage"),
+  tourCustomizationController.createAccommodationCategory
+);
+adminTourRouter.patch(
+  "/accommodation-categories/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateAccommodationCategory
+);
+adminTourRouter.delete(
+  "/accommodation-categories/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.deleteAccommodationCategory
+);
+
+adminTourRouter.get(
+  "/room-categories",
+  requirePermission("tours.read"),
+  tourCustomizationController.listRoomCategories
+);
+adminTourRouter.post(
+  "/room-categories",
+  requirePermission("tours.manage"),
+  tourCustomizationController.createRoomCategory
+);
+adminTourRouter.patch(
+  "/room-categories/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateRoomCategory
+);
+adminTourRouter.delete(
+  "/room-categories/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.deleteRoomCategory
+);
+
+// Tour Add-on Categories & Add-ons
+adminTourRouter.get(
+  "/tour-addon-categories",
+  requirePermission("tours.read"),
+  tourCustomizationController.listAddonCategories
+);
+adminTourRouter.post(
+  "/tour-addon-categories",
+  requirePermission("tours.manage"),
+  tourCustomizationController.createAddonCategory
+);
+adminTourRouter.patch(
+  "/tour-addon-categories/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateAddonCategory
+);
+adminTourRouter.delete(
+  "/tour-addon-categories/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.deleteAddonCategory
+);
+
+adminTourRouter.get(
+  "/tour-addons",
+  requirePermission("tours.read"),
+  tourCustomizationController.listTourAddons
+);
+adminTourRouter.post(
+  "/tour-addons",
+  requirePermission("tours.manage"),
+  tourCustomizationController.createTourAddon
+);
+adminTourRouter.patch(
+  "/tour-addons/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateTourAddon
+);
+adminTourRouter.delete(
+  "/tour-addons/:id",
+  requirePermission("tours.manage"),
+  tourCustomizationController.deleteTourAddon
+);
+
+// Tour-specific Accommodation & Structured Itinerary
+adminTourRouter.put(
+  "/tours/:id/accommodation-options",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateTourAccommodationOptions
+);
+adminTourRouter.put(
+  "/tours/:id/itinerary",
+  requirePermission("tours.manage"),
+  tourCustomizationController.updateTourStructuredItinerary
 );
 
 export default adminTourRouter;

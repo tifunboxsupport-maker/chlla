@@ -254,6 +254,96 @@ export const adminService = {
     return data.data;
   },
 
+  // Tour Customization: Sightseeing, Accommodation/Room Categories, Add-ons & Itinerary
+  async listSightseeing(params = {}) {
+    const { data } = await api.get("/admin/sightseeing", { params });
+    return data.data;
+  },
+  async createSightseeing(payload) {
+    const { data } = await api.post("/admin/sightseeing", payload);
+    return data.data.location;
+  },
+  async updateSightseeing(id, payload) {
+    const { data } = await api.patch(`/admin/sightseeing/${id}`, payload);
+    return data.data.location;
+  },
+  async deleteSightseeing(id) {
+    const { data } = await api.delete(`/admin/sightseeing/${id}`);
+    return data.data;
+  },
+  async listAccommodationCategories() {
+    const { data } = await api.get("/admin/accommodation-categories");
+    return data.data.categories;
+  },
+  async createAccommodationCategory(payload) {
+    const { data } = await api.post("/admin/accommodation-categories", payload);
+    return data.data.category;
+  },
+  async updateAccommodationCategory(id, payload) {
+    const { data } = await api.patch(`/admin/accommodation-categories/${id}`, payload);
+    return data.data.category;
+  },
+  async deleteAccommodationCategory(id) {
+    const { data } = await api.delete(`/admin/accommodation-categories/${id}`);
+    return data.data;
+  },
+  async listRoomCategories() {
+    const { data } = await api.get("/admin/room-categories");
+    return data.data.rooms;
+  },
+  async createRoomCategory(payload) {
+    const { data } = await api.post("/admin/room-categories", payload);
+    return data.data.room;
+  },
+  async updateRoomCategory(id, payload) {
+    const { data } = await api.patch(`/admin/room-categories/${id}`, payload);
+    return data.data.room;
+  },
+  async deleteRoomCategory(id) {
+    const { data } = await api.delete(`/admin/room-categories/${id}`);
+    return data.data;
+  },
+  async listAddonCategories() {
+    const { data } = await api.get("/admin/tour-addon-categories");
+    return data.data.categories;
+  },
+  async createAddonCategory(payload) {
+    const { data } = await api.post("/admin/tour-addon-categories", payload);
+    return data.data.category;
+  },
+  async updateAddonCategory(id, payload) {
+    const { data } = await api.patch(`/admin/tour-addon-categories/${id}`, payload);
+    return data.data.category;
+  },
+  async deleteAddonCategory(id) {
+    const { data } = await api.delete(`/admin/tour-addon-categories/${id}`);
+    return data.data;
+  },
+  async listTourAddons(params = {}) {
+    const { data } = await api.get("/admin/tour-addons", { params });
+    return data.data.addons;
+  },
+  async createTourAddon(payload) {
+    const { data } = await api.post("/admin/tour-addons", payload);
+    return data.data.addon;
+  },
+  async updateTourAddon(id, payload) {
+    const { data } = await api.patch(`/admin/tour-addons/${id}`, payload);
+    return data.data.addon;
+  },
+  async deleteTourAddon(id) {
+    const { data } = await api.delete(`/admin/tour-addons/${id}`);
+    return data.data;
+  },
+  async updateTourAccommodationOptions(tourId, payload) {
+    const { data } = await api.put(`/admin/tours/${tourId}/accommodation-options`, payload);
+    return data.data.tour;
+  },
+  async updateTourStructuredItinerary(tourId, itinerary) {
+    const { data } = await api.put(`/admin/tours/${tourId}/itinerary`, { itinerary });
+    return data.data.tour;
+  },
+
   // Customers & B2B
   async listCustomers(params = {}) {
     const { data } = await api.get("/admin/customers", { params });

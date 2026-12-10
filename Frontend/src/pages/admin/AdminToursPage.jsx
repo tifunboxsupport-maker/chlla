@@ -9,6 +9,10 @@ import { EmptyState, ErrorState, LoadingState } from "../../components/common/St
 import { useToast } from "../../context/ToastContext";
 import { useDebouncedValue } from "../../hooks/useDebounce";
 import adminService from "../../services/admin.service";
+import AdminTourAddonsTab from "../../components/admin/AdminTourAddonsTab";
+import AdminSightseeingTab from "../../components/admin/AdminSightseeingTab";
+import AdminStayCategoriesTab from "../../components/admin/AdminStayCategoriesTab";
+import AdminTourItineraryBuilder from "../../components/admin/AdminTourItineraryBuilder";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
 
 const STATUS_TONE = {
@@ -63,6 +67,7 @@ export default function AdminToursPage() {
     inclusionsText: "",
     exclusionsText: "",
     itineraryText: "",
+    itineraryDays: [],
     imageUrl: "",
     galleryUrlsText: "",
     approvalStatus: "APPROVED",
@@ -122,6 +127,9 @@ export default function AdminToursPage() {
         ]);
         setReports(repRes || { departures: [], hotelUtilization: [] });
         setRoomInventory(invRes.records || []);
+      } else if (tab === "addons" || tab === "stay-categories") {
+        const tourRes = await adminService.listTours({ limit: 50 }).catch(() => ({ tours: [] }));
+        setTours(tourRes.tours || tourRes.items || []);
       }
     } catch (err) {
       setError(extractApiError(err, "Failed to load tour management data"));
@@ -158,14 +166,27 @@ export default function AdminToursPage() {
         highlights: toLines(tourFormModal.highlightsText),
         inclusions: toLines(tourFormModal.inclusionsText),
         exclusions: toLines(tourFormModal.exclusionsText),
-        itinerary: toLines(tourFormModal.itineraryText).map((line, idx) => {
-          const [titlePart, ...descParts] = line.split("|");
-          return {
-            dayNumber: idx + 1,
-            title: (titlePart || `Day ${idx + 1}`).trim(),
-            description: descParts.join("|").trim(),
-          };
-        }),
+        itinerary:
+          tourFormModal.itineraryDays && tourFormModal.itineraryDays.length > 0
+            ? tourFormModal.itineraryDays.map((d, idx) => ({
+                ...d,
+                dayNumber: idx + 1,
+                title: (d.title || `Day ${idx + 1}`).trim(),
+                activities:
+                  Array.isArray(d.activityItems) && d.activityItems.length > 0
+                    ? d.activityItems
+                        .map((a) => (a.time ? `${a.time} – ${a.title}` : a.title))
+                        .filter(Boolean)
+                    : d.activities || [],
+              }))
+            : toLines(tourFormModal.itineraryText).map((line, idx) => {
+                const [titlePart, ...descParts] = line.split("|");
+                return {
+                  dayNumber: idx + 1,
+                  title: (titlePart || `Day ${idx + 1}`).trim(),
+                  description: descParts.join("|").trim(),
+                };
+              }),
         images: Array.from(
           new Set([
             ...(tourFormModal.imageUrl.trim() ? [tourFormModal.imageUrl.trim()] : []),
@@ -256,6 +277,23 @@ export default function AdminToursPage() {
       itineraryText: (tour.itinerary || [])
         .map((d) => `${d.title || `Day ${d.dayNumber}`} | ${d.description || ""}`)
         .join("\n"),
+      itineraryDays: (tour.itinerary || []).map((d, idx) => ({
+        dayNumber: d.dayNumber || idx + 1,
+        title: d.title || `Day ${idx + 1}`,
+        description: d.description || "",
+        approximateTimings: d.approximateTimings || "",
+        activityItems:
+          Array.isArray(d.activityItems) && d.activityItems.length > 0
+            ? d.activityItems
+            : (d.activities || []).map((a) => ({ title: a, time: "", description: "" })),
+        activities: d.activities || [],
+        sightseeingIds: d.sightseeingIds || [],
+        sightseeingPlaces: d.sightseeingPlaces || [],
+        inclusions: d.inclusions || [],
+        exclusions: d.exclusions || [],
+        images: d.images || [],
+        specialInstructions: d.specialInstructions || "",
+      })),
       imageUrl: tour.images?.[0]?.url || "",
       galleryUrlsText: (tour.images || [])
         .map((im) => im.url)
@@ -438,6 +476,9 @@ export default function AdminToursPage() {
         <div className="flex flex-wrap gap-1.5 rounded-lg bg-slate-100 p-1">
           {[
             { id: "tours", label: "Tour Packages" },
+            { id: "addons", label: "Add-ons & Pricing" },
+            { id: "stay-categories", label: "Stay & Room Categories" },
+            { id: "sightseeing", label: "Sightseeing DB" },
             { id: "departures", label: "Departures" },
             { id: "accommodations", label: "Accommodations" },
             { id: "reports", label: "Inventory & Reports" },
@@ -678,6 +719,12 @@ export default function AdminToursPage() {
             </div>
           </Card>
         )
+      ) : tab === "addons" ? (
+        <AdminTourAddonsTab tours={tours} />
+      ) : tab === "sightseeing" ? (
+        <AdminSightseeingTab />
+      ) : tab === "stay-categories" ? (
+        <AdminStayCategoriesTab tours={tours} onTourUpdated={loadData} />
       ) : tab === "reports" ? (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -1038,18 +1085,10 @@ export default function AdminToursPage() {
               />
             </div>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Day-by-Day Itinerary (1 day per line: Title | Description)
-            </label>
-            <textarea
-              rows={3}
-              placeholder="Arrival & Ganga Aarti | Pickup from Varanasi airport/station and evening Dashashwamedh Ghat Aarti"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-teal-500 focus:outline-none"
-              value={tourFormModal.itineraryText}
-              onChange={(e) => setTourFormModal((p) => ({ ...p, itineraryText: e.target.value }))}
-            />
-          </div>
+          <AdminTourItineraryBuilder
+            days={tourFormModal.itineraryDays || []}
+            onChange={(days) => setTourFormModal((p) => ({ ...p, itineraryDays: days }))}
+          />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">

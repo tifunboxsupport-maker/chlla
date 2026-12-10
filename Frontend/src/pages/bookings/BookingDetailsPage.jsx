@@ -343,33 +343,81 @@ export default function BookingDetailsPage() {
 
             <div className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
               <h2 className="font-bold text-slate-900">Fare Summary</h2>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Base Fare</span>
-                <span>
-                  {formatCurrency(
-                    booking.fareBreakdown?.baseFare,
-                    booking.currency
+              {booking.bookingCategory === "TOUR_PACKAGE" ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Base Tour Price</span>
+                    <span>
+                      {formatCurrency(
+                        booking.fareBreakdown?.basePrice ?? booking.totalEstimatedPayable,
+                        booking.currency
+                      )}
+                    </span>
+                  </div>
+                  {booking.tourOptions?.selectedAccommodationDetail && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">
+                        Stay: {booking.tourOptions.selectedAccommodationDetail.accommodationCategoryName || "Standard"}
+                        {booking.tourOptions.selectedAccommodationDetail.roomCategoryName
+                          ? ` (${booking.tourOptions.selectedAccommodationDetail.roomCategoryName})`
+                          : ""}
+                      </span>
+                      <span>
+                        +{formatCurrency(
+                          booking.tourOptions.selectedAccommodationDetail.totalCost || 0,
+                          booking.currency
+                        )}
+                      </span>
+                    </div>
                   )}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Distance Charges</span>
-                <span>
-                  {formatCurrency(
-                    booking.fareBreakdown?.distanceCharges,
-                    booking.currency
+                  {(booking.tourOptions?.selectedAddons || []).map((ad, idx) => (
+                    <div key={ad.addonId || idx} className="flex justify-between">
+                      <span className="text-slate-600">
+                        {ad.name} {ad.quantity > 1 ? `× ${ad.quantity}` : ""}
+                      </span>
+                      <span>+{formatCurrency(ad.totalCost || 0, booking.currency)}</span>
+                    </div>
+                  ))}
+                  {Number(booking.fareBreakdown?.taxes || 0) > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">
+                        Taxes ({booking.fareBreakdown?.gstPercentage || 0}% GST)
+                      </span>
+                      <span>{formatCurrency(booking.fareBreakdown.taxes, booking.currency)}</span>
+                    </div>
                   )}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Duration Charges</span>
-                <span>
-                  {formatCurrency(
-                    booking.fareBreakdown?.durationCharges,
-                    booking.currency
-                  )}
-                </span>
-              </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Base Fare</span>
+                    <span>
+                      {formatCurrency(
+                        booking.fareBreakdown?.baseFare,
+                        booking.currency
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Distance Charges</span>
+                    <span>
+                      {formatCurrency(
+                        booking.fareBreakdown?.distanceCharges,
+                        booking.currency
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600">Duration Charges</span>
+                    <span>
+                      {formatCurrency(
+                        booking.fareBreakdown?.durationCharges,
+                        booking.currency
+                      )}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-slate-900">
                 <span>Total Payable</span>
                 <span>
