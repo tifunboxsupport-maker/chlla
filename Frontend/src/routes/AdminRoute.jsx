@@ -4,7 +4,13 @@ import { useAuth } from "../context/AuthContext";
 
 export const hasPermission = (user, permission) => {
   if (!user) return false;
-  if (user.roles?.includes("SUPER_ADMIN")) return true;
+  if (
+    user.roles?.includes("SUPER_ADMIN") ||
+    user.roles?.includes("ADMIN") ||
+    (user.userType === "ADMIN" && (!user.roles || user.roles.length === 0))
+  ) {
+    return true;
+  }
   if (!permission) return true;
   return Boolean(user.permissions?.includes(permission));
 };

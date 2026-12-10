@@ -365,7 +365,7 @@ export default function TourCustomizationPanel({
                           </div>
                         </label>
 
-                        <div className="flex shrink-0 items-center gap-3">
+                        <div className="flex shrink-0 items-center gap-2.5">
                           <div className="text-right">
                             <p className="text-xs font-extrabold text-emerald-700">
                               +{formatCurrency(addon.price)}
@@ -375,12 +375,20 @@ export default function TourCustomizationPanel({
                             </p>
                           </div>
 
-                          {addon.allowQuantity && isSelected && (
-                            <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-1.5 py-0.5">
+                          {!isSelected ? (
+                            <button
+                              type="button"
+                              onClick={() => onToggleAddon(addon)}
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
+                            >
+                              <Plus className="h-3.5 w-3.5" /> Add
+                            </button>
+                          ) : addon.allowQuantity ? (
+                            <div className="flex items-center gap-1.5 rounded-full border border-emerald-500 bg-white px-2 py-1">
                               <button
                                 type="button"
                                 onClick={() => onChangeAddonQty(addon, qty - 1)}
-                                className="p-0.5 text-slate-600 hover:text-slate-900"
+                                className="p-0.5 text-emerald-700 hover:text-emerald-900"
                               >
                                 <Minus className="h-3 w-3" />
                               </button>
@@ -395,11 +403,19 @@ export default function TourCustomizationPanel({
                                     Math.min(addon.maxQuantity || 10, qty + 1)
                                   )
                                 }
-                                className="p-0.5 text-slate-600 hover:text-slate-900"
+                                className="p-0.5 text-emerald-700 hover:text-emerald-900"
                               >
                                 <Plus className="h-3 w-3" />
                               </button>
                             </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => onToggleAddon(addon)}
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                            >
+                              <Check className="h-3.5 w-3.5" /> Added
+                            </button>
                           )}
                         </div>
                       </div>
