@@ -1276,6 +1276,58 @@ export const createTourBooking = async (actorUser, payload) => {
     const bookingReference = generateBookingReference();
     const holdExpiresAt = new Date(now.getTime() + HOLD_TTL_MINUTES * 60 * 1000);
 
+    const finalPayableAmount = tourCouponEval
+      ? tourCouponEval.snapshot.finalPayableAmount
+      : estimate.breakdown.finalEstimatedAmount;
+    const paymentPlanMode = payload.paymentPlanMode === "INSTALLMENTS_3" ? "INSTALLMENTS_3" : "FULL";
+    const installments =
+      paymentPlanMode === "INSTALLMENTS_3"
+        ? (() => {
+            const term1 = Math.round(finalPayableAmount * 0.4 * 100) / 100;
+            const term2 = Math.round(finalPayableAmount * 0.3 * 100) / 100;
+            const term3 = Math.max(0, Math.round((finalPayableAmount - term1 - term2) * 100) / 100);
+            return [
+              {
+                termNumber: 1,
+                code: "TERM_1_BOOKING",
+                label: "1st Term — On Going (Booking)",
+                stageNote: "Pay now to confirm your booking",
+                percentage: 40,
+                amount: term1,
+                status: "PENDING",
+              },
+              {
+                termNumber: 2,
+                code: "TERM_2_ARRIVAL",
+                label: "2nd Term — On Arriving",
+                stageNote: "Due on tour arrival / start date",
+                percentage: 30,
+                amount: term2,
+                status: "PENDING",
+              },
+              {
+                termNumber: 3,
+                code: "TERM_3_PRE_END",
+                label: "3rd Term — Before Trip End",
+                stageNote: "Due before trip completion",
+                percentage: 30,
+                amount: term3,
+                status: "PENDING",
+              },
+            ];
+          })()
+        : [
+            {
+              termNumber: 1,
+              code: "FULL_BOOKING",
+              label: "One-Time Full Payment",
+              stageNote: "100% payable to confirm booking",
+              percentage: 100,
+              amount: finalPayableAmount,
+              status: "PENDING",
+            },
+          ];
+
     const [created] = await Booking.create(
       [
         {
@@ -1342,9 +1394,11 @@ export const createTourBooking = async (actorUser, payload) => {
           fareBreakdown: estimate.breakdown,
           currency: estimate.currency || "INR",
           couponSnapshot: tourCouponEval ? tourCouponEval.snapshot : null,
-          totalEstimatedPayable: tourCouponEval
-            ? tourCouponEval.snapshot.finalPayableAmount
-            : estimate.breakdown.finalEstimatedAmount,
+          totalEstimatedPayable: finalPayableAmount,
+          paymentPlanMode,
+          amountPaid: 0,
+          amountRemaining: finalPayableAmount,
+          installments,
           bookingStatus: "PENDING_PAYMENT",
           paymentStatus: "UNPAID",
           holdExpiresAt,

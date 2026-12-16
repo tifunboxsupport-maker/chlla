@@ -25,7 +25,38 @@ const generateRef = (prefix) => {
   return `${prefix}-${datePart}-${randPart}`;
 };
 
-const confirmBookingAndAvailability = async (booking, actorUserId) => {
+const confirmBookingAndAvailability = async (booking, actorUserId, payment = null) => {
+  const totalPayable = roundMoney(booking.totalEstimatedPayable || 0);
+  const paidNow = roundMoney(payment?.amount || totalPayable);
+  const nextAmountPaid = Math.min(totalPayable, addMoney(booking.amountPaid || 0, paidNow));
+  const nextAmountRemaining = Math.max(0, roundMoney(subtractMoney(totalPayable, nextAmountPaid)));
+
+  booking.amountPaid = nextAmountPaid;
+  booking.amountRemaining = nextAmountRemaining;
+
+  if (Array.isArray(booking.installments) && booking.installments.length > 0) {
+    if (payment?.payFullRemaining || nextAmountRemaining <= 0) {
+      booking.installments.forEach((inst) => {
+        if (inst.status !== "PAID") {
+          inst.status = "PAID";
+          inst.paidAt = new Date();
+          inst.paymentId = payment?._id || inst.paymentId;
+          inst.transactionRef = payment?.transactionRef || inst.transactionRef;
+        }
+      });
+    } else if (payment?.installmentTermNumber) {
+      const target = booking.installments.find(
+        (i) => i.termNumber === payment.installmentTermNumber
+      );
+      if (target) {
+        target.status = "PAID";
+        target.paidAt = new Date();
+        target.paymentId = payment._id;
+        target.transactionRef = payment.transactionRef;
+      }
+    }
+  }
+
   if (["PENDING_CONFIRMATION", "PENDING_PAYMENT"].includes(booking.bookingStatus)) {
     const prevStatus = booking.bookingStatus;
     booking.bookingStatus = "CONFIRMED";
@@ -33,11 +64,15 @@ const confirmBookingAndAvailability = async (booking, actorUserId) => {
     booking.statusHistory.push({
       fromStatus: prevStatus,
       toStatus: "CONFIRMED",
-      reason: "Payment captured and verified",
+      reason:
+        nextAmountRemaining > 0
+          ? `Term ${payment?.installmentTermNumber || 1} payment captured (${nextAmountPaid}/${totalPayable})`
+          : "Payment captured and verified",
       changedBy: actorUserId,
     });
   }
-  booking.paymentStatus = "PAID";
+
+  booking.paymentStatus = nextAmountRemaining <= 0 ? "PAID" : "PARTIALLY_PAID";
   await booking.save();
   await confirmCouponRedemption(booking._id);
 
@@ -89,7 +124,12 @@ const confirmBookingAndAvailability = async (booking, actorUserId) => {
 
 export const createPaymentOrder = async (
   actorUser,
-  { bookingId, paymentPurpose = "FULL_BOOKING" }
+  {
+    bookingId,
+    paymentPurpose = "FULL_BOOKING",
+    installmentTermNumber,
+    payFullRemaining = false,
+  }
 ) => {
   const booking = await Booking.findOne({
     _id: bookingId,
@@ -101,8 +141,8 @@ export const createPaymentOrder = async (
   }
 
   const allowedPaymentStatuses =
-    booking.bookingSource === "B2B_PORTAL"
-      ? ["PENDING_CONFIRMATION", "PENDING_PAYMENT", "CONFIRMED"]
+    booking.bookingSource === "B2B_PORTAL" || booking.paymentStatus === "PARTIALLY_PAID"
+      ? ["PENDING_CONFIRMATION", "PENDING_PAYMENT", "CONFIRMED", "ASSIGNED", "IN_PROGRESS"]
       : ["PENDING_CONFIRMATION", "PENDING_PAYMENT"];
 
   if (!allowedPaymentStatuses.includes(booking.bookingStatus)) {
@@ -135,15 +175,50 @@ export const createPaymentOrder = async (
     throw new ApiError(400, "Booking hold has expired. Please create a new booking.");
   }
 
-  const payableAmount = roundMoney(booking.totalEstimatedPayable);
+  const totalPayable = roundMoney(booking.totalEstimatedPayable);
+  const remainingAmount =
+    booking.amountRemaining > 0
+      ? roundMoney(booking.amountRemaining)
+      : Math.max(0, roundMoney(subtractMoney(totalPayable, booking.amountPaid || 0)));
+
+  let payableAmount = remainingAmount;
+  let resolvedPurpose = paymentPurpose;
+  let resolvedTermNumber = null;
+  let resolvedPayFullRemaining = Boolean(payFullRemaining);
+
+  if (
+    !resolvedPayFullRemaining &&
+    booking.paymentPlanMode === "INSTALLMENTS_3" &&
+    Array.isArray(booking.installments) &&
+    booking.installments.length > 0
+  ) {
+    const nextPending = booking.installments.find((i) => i.status !== "PAID");
+    if (!nextPending) {
+      throw new ApiError(409, "All payment terms have already been paid");
+    }
+    if (installmentTermNumber && installmentTermNumber !== nextPending.termNumber) {
+      throw new ApiError(
+        400,
+        `Please pay Term ${nextPending.termNumber} (${nextPending.label}) next, or choose Pay Full Remaining.`
+      );
+    }
+    payableAmount = Math.min(remainingAmount, roundMoney(nextPending.amount));
+    resolvedTermNumber = nextPending.termNumber;
+    resolvedPurpose = nextPending.termNumber === 1 ? "PARTIAL_ADVANCE" : "BALANCE";
+  } else {
+    resolvedPayFullRemaining = true;
+    resolvedPurpose = booking.amountPaid > 0 ? "BALANCE" : "FULL_BOOKING";
+  }
+
   if (payableAmount <= 0) {
     throw new ApiError(400, "Invalid payable booking amount");
   }
 
-  // Reuse existing open order if same booking & amount
+  // Reuse existing open order if same booking, amount & term
   const existingOpen = await Payment.findOne({
     bookingId: booking._id,
     amount: payableAmount,
+    installmentTermNumber: resolvedTermNumber,
     paymentStatus: { $in: ["CREATED", "PENDING"] },
   });
 
@@ -183,11 +258,15 @@ export const createPaymentOrder = async (
     amount: payableAmount,
     currency: order.currency || booking.currency || "INR",
     paymentStatus: "CREATED",
-    paymentPurpose,
+    paymentPurpose: resolvedPurpose,
+    installmentTermNumber: resolvedTermNumber,
+    payFullRemaining: resolvedPayFullRemaining,
     gatewayResponse: { orderStatus: order.status },
   });
 
-  booking.paymentStatus = "PENDING";
+  if (booking.paymentStatus !== "PARTIALLY_PAID") {
+    booking.paymentStatus = "PENDING";
+  }
   if (booking.bookingStatus === "PENDING_CONFIRMATION") {
     booking.bookingStatus = "PENDING_PAYMENT";
   }
@@ -272,7 +351,7 @@ export const verifyPayment = async (
   payment.paidAt = new Date();
   await payment.save();
 
-  await confirmBookingAndAvailability(booking, actorUser.id);
+  await confirmBookingAndAvailability(booking, actorUser.id, payment);
 
   await ActivityLog.create({
     actorUserId: actorUser.id,

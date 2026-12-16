@@ -232,13 +232,12 @@ export default function TourDetailsPage() {
         const selectedAddons = Object.entries(selectedAddonsMap)
           .filter(([, qty]) => qty > 0)
           .map(([addonId, quantity]) => ({ addonId, quantity }));
-        const est = await bookingService.estimateTourBooking({
+        const est = await tourService.calculateTourPrice({
           tourPackageId: tour.id,
-          ...(bookingForm.tourDepartureId ? { tourDepartureId: bookingForm.tourDepartureId } : { travelDate: bookingForm.travelDate }),
+          travelDate: bookingForm.travelDate || new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10),
           adults: Number(bookingForm.adults || 1),
           children: Number(bookingForm.children || 0),
           infants: Number(bookingForm.infants || 0),
-          roomSharingOption: bookingForm.roomSharingOption,
           ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
           ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
           selectedAddons,
@@ -276,13 +275,12 @@ export default function TourDetailsPage() {
       const selectedAddons = Object.entries(selectedAddonsMap)
         .filter(([, qty]) => qty > 0)
         .map(([addonId, quantity]) => ({ addonId, quantity }));
-      const est = await bookingService.estimateTourBooking({
+      const est = await tourService.calculateTourPrice({
         tourPackageId: tour.id,
-        ...(bookingForm.tourDepartureId ? { tourDepartureId: bookingForm.tourDepartureId } : { travelDate: bookingForm.travelDate }),
+        travelDate: bookingForm.travelDate || new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10),
         adults: Number(bookingForm.adults || 1),
         children: Number(bookingForm.children || 0),
         infants: Number(bookingForm.infants || 0),
-        roomSharingOption: bookingForm.roomSharingOption,
         ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
         ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
         selectedAddons,
@@ -384,7 +382,6 @@ export default function TourDetailsPage() {
         adults: Number(bookingForm.adults || 1),
         children: Number(bookingForm.children || 0),
         infants: Number(bookingForm.infants || 0),
-        roomSharingOption: bookingForm.roomSharingOption,
         ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
         ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
         selectedAddons,

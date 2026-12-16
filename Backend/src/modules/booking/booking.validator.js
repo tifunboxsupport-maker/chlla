@@ -154,6 +154,7 @@ export const estimateTourBookingSchema = {
         })
       )
       .default([]),
+    paymentPlanMode: z.enum(["FULL", "INSTALLMENTS_3"]).default("FULL"),
   }),
 };
 
@@ -178,6 +179,7 @@ export const createTourBookingSchema = {
         })
       )
       .default([]),
+    paymentPlanMode: z.enum(["FULL", "INSTALLMENTS_3"]).default("FULL"),
     contactDetails: z.object({
       fullName: z.string().trim().min(2).max(120),
       email: z.string().trim().email().toLowerCase(),

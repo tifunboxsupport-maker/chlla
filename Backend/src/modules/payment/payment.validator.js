@@ -22,6 +22,8 @@ export const createOrderSchema = {
     .object({
       bookingId: objectIdSchema,
       paymentPurpose: z.enum(PAYMENT_PURPOSES).default("FULL_BOOKING"),
+      installmentTermNumber: z.coerce.number().int().min(1).max(3).optional(),
+      payFullRemaining: z.boolean().optional(),
     })
     .strict(),
 };

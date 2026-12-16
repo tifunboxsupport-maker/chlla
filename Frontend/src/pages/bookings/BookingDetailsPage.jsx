@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
+import { BedDouble, Clock, CreditCard, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
@@ -76,7 +76,7 @@ export default function BookingDetailsPage() {
     loadData();
   }, [loadData]);
 
-  const handlePayNow = async () => {
+  const handlePayNow = async ({ installmentTermNumber, payFullRemaining = false } = {}) => {
     setPaying(true);
     try {
       const loaded = await loadRazorpayScript();
@@ -88,7 +88,15 @@ export default function BookingDetailsPage() {
 
       const orderData = await paymentService.createOrder({
         bookingId: booking._id,
-        paymentPurpose: "FULL_BOOKING",
+        paymentPurpose: payFullRemaining
+          ? booking.amountPaid > 0
+            ? "BALANCE"
+            : "FULL_BOOKING"
+          : installmentTermNumber === 1
+          ? "PARTIAL_ADVANCE"
+          : "BALANCE",
+        ...(installmentTermNumber ? { installmentTermNumber } : {}),
+        ...(payFullRemaining ? { payFullRemaining: true } : {}),
       });
 
       const options = {
@@ -196,10 +204,23 @@ export default function BookingDetailsPage() {
   if (loading) return <LoadingState message="Loading booking details..." />;
   if (error || !booking) return <ErrorState message={error || "Not found"} />;
 
+  const isInstallmentPlan =
+    booking.paymentPlanMode === "INSTALLMENTS_3" &&
+    Array.isArray(booking.installments) &&
+    booking.installments.length > 0;
+  const nextPendingTerm = isInstallmentPlan
+    ? booking.installments.find((i) => i.status !== "PAID") || null
+    : null;
+  const remainingPayable =
+    booking.amountRemaining > 0
+      ? booking.amountRemaining
+      : Math.max(0, (booking.totalEstimatedPayable || 0) - (booking.amountPaid || 0));
+
   const canPay =
-    ["PENDING_CONFIRMATION", "PENDING_PAYMENT"].includes(
-      booking.bookingStatus
-    ) && booking.paymentStatus !== "PAID";
+    booking.paymentStatus !== "PAID" &&
+    (["PENDING_CONFIRMATION", "PENDING_PAYMENT"].includes(booking.bookingStatus) ||
+      (booking.paymentStatus === "PARTIALLY_PAID" &&
+        ["CONFIRMED", "ASSIGNED", "IN_PROGRESS"].includes(booking.bookingStatus)));
 
   const hasFailedAttempt = payments.some((p) => p.paymentStatus === "FAILED");
 
@@ -216,263 +237,461 @@ export default function BookingDetailsPage() {
         title={`Booking ${booking.bookingReference}`}
         canonicalPath={`/account/bookings/${id}`}
       />
-      <div className="space-y-5">
-        <Link
-          to="/account/bookings"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-700"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to My Bookings
-        </Link>
+      <div className="mx-auto max-w-2xl space-y-4 pb-24">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            Booking Summary
+          </span>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const inv = await bookingService.getBookingInvoice(id);
+                setInvoiceData(inv);
+                setInvoiceModalOpen(true);
+              } catch (err) {
+                toast.error(extractApiError(err, "Unable to load invoice"));
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
+          >
+            <FileText className="h-3.5 w-3.5" /> View Invoice
+          </button>
+        </div>
 
-        <Card className="p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <span className="font-mono text-xs font-bold text-teal-700">
-                {booking.bookingReference}
-              </span>
-              <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                {booking.bookingCategory === "TOUR_PACKAGE"
-                  ? booking.tourSnapshot?.name || "Tour Package Booking"
-                  : booking.vehicleSnapshot?.vehicleName || "Vehicle Booking"}
-              </h1>
-              <p className="text-sm text-slate-600">
-                {(booking.serviceType || booking.bookingType || "").replaceAll("_", " ")} •{" "}
-                {(booking.operatingMode || "GUIDED_TOUR").replaceAll("_", " ")}
+        {/* Hero Booking Card */}
+        <Card className="space-y-4 rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs font-bold text-slate-500">
+              {booking.bookingReference}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                booking.paymentStatus === "PAID"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : booking.bookingStatus === "CANCELLED"
+                  ? "bg-rose-100 text-rose-800"
+                  : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              <Clock className="h-3 w-3" />
+              {booking.bookingStatus.replaceAll("_", " ")}
+            </span>
+          </div>
+
+          <div>
+            <h1 className="font-display text-2xl font-black leading-tight text-slate-900">
+              {booking.bookingCategory === "TOUR_PACKAGE"
+                ? booking.tourSnapshot?.name || "Tour Package Booking"
+                : booking.vehicleSnapshot?.vehicleName || "Vehicle Booking"}
+            </h1>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              {(booking.serviceType || booking.bookingType || "").replaceAll("_", " ")} •{" "}
+              {(booking.operatingMode || "GUIDED_TOUR").replaceAll("_", " ")}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 divide-x divide-slate-200/80 rounded-2xl bg-slate-50/90 p-3.5">
+            <div className="pr-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Pickup
+              </p>
+              <p className="mt-0.5 text-sm font-extrabold text-slate-900">
+                {booking.pickupLocation?.address || booking.pickupLocation?.city || "—"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {formatDateTime(booking.startAt)}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  try {
-                    const inv = await bookingService.getBookingInvoice(id);
-                    setInvoiceData(inv);
-                    setInvoiceModalOpen(true);
-                  } catch (err) {
-                    toast.error(extractApiError(err, "Unable to load invoice"));
-                  }
-                }}
-              >
-                View Invoice
-              </Button>
-              <Badge tone="teal">
-                {booking.bookingStatus.replaceAll("_", " ")}
-              </Badge>
-              <Badge
-                tone={
-                  booking.paymentStatus === "PAID"
-                    ? "emerald"
-                    : booking.paymentStatus === "REFUNDED"
-                    ? "slate"
-                    : "amber"
-                }
-              >
-                Payment: {booking.paymentStatus}
-              </Badge>
-              {canCancel && (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => {
-                    setCancelModalOpen(true);
-                    setEstimateLoading(true);
-                    bookingService
-                      .getCancellationEstimate(id)
-                      .then((est) => setCancelEstimate(est))
-                      .catch(() => setCancelEstimate(null))
-                      .finally(() => setEstimateLoading(false));
-                  }}
-                >
-                  Cancel Booking
-                </Button>
-              )}
+            <div className="pl-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Drop
+              </p>
+              <p className="mt-0.5 text-sm font-extrabold text-slate-900">
+                {booking.dropLocation?.address || booking.dropLocation?.city || "—"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {formatDateTime(booking.endAt)}
+              </p>
             </div>
           </div>
 
-          <div className="mt-5 grid gap-6 sm:grid-cols-2">
-            <div className="space-y-2 text-sm">
-              <h2 className="font-bold text-slate-900">
-                {booking.bookingCategory === "TOUR_PACKAGE"
-                  ? "Tour & Accommodation Details"
-                  : "Trip Details"}
+          {canPay && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2.5">
+              <div>
+                <p className="text-xs font-extrabold text-amber-950">
+                  {nextPendingTerm
+                    ? booking.paymentStatus === "PARTIALLY_PAID"
+                      ? `Next Due: ${nextPendingTerm.label}`
+                      : "Pay 1st Term to confirm your booking"
+                    : "Complete payment to confirm your booking"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-800">
+                  {nextPendingTerm
+                    ? `${nextPendingTerm.stageNote} • Remaining balance: ${formatCurrency(remainingPayable, booking.currency)}`
+                    : `Pay ${formatCurrency(remainingPayable, booking.currency)} via Razorpay (UPI, Cards, Netbanking)`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {nextPendingTerm ? (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        handlePayNow({ installmentTermNumber: nextPendingTerm.termNumber })
+                      }
+                      disabled={paying}
+                      className="flex-1 rounded-full"
+                    >
+                      <CreditCard className="h-3.5 w-3.5" />
+                      {paying
+                        ? "Processing..."
+                        : `Pay Term ${nextPendingTerm.termNumber} (${formatCurrency(nextPendingTerm.amount, booking.currency)})`}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handlePayNow({ payFullRemaining: true })}
+                      disabled={paying}
+                      className="rounded-full bg-white"
+                    >
+                      Pay Full ({formatCurrency(remainingPayable, booking.currency)})
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => handlePayNow({ payFullRemaining: true })}
+                    disabled={paying}
+                    className="w-full rounded-full sm:w-auto"
+                  >
+                    {hasFailedAttempt ? (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    ) : (
+                      <CreditCard className="h-3.5 w-3.5" />
+                    )}
+                    {paying
+                      ? "Processing..."
+                      : hasFailedAttempt
+                      ? "Retry Payment"
+                      : "Pay Now & Confirm"}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* 3-Term Payment Schedule Card */}
+        {isInstallmentPlan && (
+          <Card className="space-y-3 rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                3-Term Payment Schedule
               </h2>
-              {booking.bookingCategory === "TOUR_PACKAGE" && booking.accommodationAllocation ? (
-                <div className="space-y-1.5 text-slate-600">
-                  <p>
-                    <strong className="text-slate-800">Travellers:</strong>{" "}
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                Pending: {formatCurrency(remainingPayable, booking.currency)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+              <div>
+                <p className="text-slate-500">Paid So Far</p>
+                <p className="font-extrabold text-emerald-700">
+                  {formatCurrency(booking.amountPaid || 0, booking.currency)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-slate-500">Remaining Pending</p>
+                <p className="font-extrabold text-slate-900">
+                  {formatCurrency(remainingPayable, booking.currency)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              {booking.installments.map((inst) => {
+                const isNext = nextPendingTerm?.termNumber === inst.termNumber;
+                return (
+                  <div
+                    key={inst.termNumber}
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                      inst.status === "PAID"
+                        ? "border-emerald-200 bg-emerald-50/40"
+                        : isNext
+                        ? "border-amber-300 bg-amber-50/50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900">{inst.label}</p>
+                      <p className="text-[11px] text-slate-500">{inst.stageNote}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-extrabold text-slate-900">
+                        {formatCurrency(inst.amount, booking.currency)}
+                      </p>
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          inst.status === "PAID"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : isNext
+                            ? "bg-amber-200 text-amber-900"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {inst.status === "PAID" ? "PAID" : isNext ? "DUE NOW" : "UPCOMING"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+
+        {/* Tour & Accommodation / Trip Details Card */}
+        <Card className="space-y-4 rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-slate-900">
+              {booking.bookingCategory === "TOUR_PACKAGE"
+                ? "Tour & Accommodation Details"
+                : "Trip Details"}
+            </h2>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+              {booking.passengerCount} Passengers
+            </span>
+          </div>
+
+          {booking.bookingCategory === "TOUR_PACKAGE" && booking.accommodationAllocation ? (
+            <div className="space-y-3 text-xs">
+              <div className="flex items-start gap-2.5">
+                <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                <div>
+                  <p className="font-semibold text-slate-500">Travellers</p>
+                  <p className="font-bold text-slate-900">
                     {booking.travellers?.adults || 1} Adults, {booking.travellers?.children || 0} Children,{" "}
                     {booking.travellers?.infants || 0} Infants
                   </p>
-                  <p>
-                    <strong className="text-slate-800">Room Sharing:</strong>{" "}
-                    {booking.accommodationAllocation.roomSharingOption} ({booking.accommodationAllocation.roomsReserved} room(s))
-                  </p>
-                  {(booking.accommodationAllocation.hotels || []).map((h, i) => (
-                    <p key={i} className="text-xs">
-                      • {h.hotelName} ({h.roomTypeName}, {h.nights}N){" "}
-                      {h.isExternal ? "[External Partner]" : "[Platform Inventory]"}
-                    </p>
-                  ))}
                 </div>
-              ) : null}
-              <p className="text-slate-600">
-                <strong className="text-slate-800">Pickup:</strong>{" "}
-                {booking.pickupLocation?.address || booking.pickupLocation?.city}
-              </p>
-              {booking.dropLocation && (
-                <p className="text-slate-600">
-                  <strong className="text-slate-800">Drop:</strong>{" "}
-                  {booking.dropLocation?.address || booking.dropLocation?.city}
-                </p>
-              )}
-              <p className="text-slate-600">
-                <strong className="text-slate-800">Start:</strong>{" "}
-                {formatDateTime(booking.startAt)}
-              </p>
-              <p className="text-slate-600">
-                <strong className="text-slate-800">End:</strong>{" "}
-                {formatDateTime(booking.endAt)}
-              </p>
-              <p className="text-slate-600">
-                <strong className="text-slate-800">Passengers:</strong>{" "}
-                {booking.passengerCount}
-              </p>
-            </div>
-
-            <div className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
-              <h2 className="font-bold text-slate-900">Fare Summary</h2>
-              {booking.bookingCategory === "TOUR_PACKAGE" ? (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Base Tour Price</span>
-                    <span>
-                      {formatCurrency(
-                        booking.fareBreakdown?.basePrice ?? booking.totalEstimatedPayable,
-                        booking.currency
-                      )}
-                    </span>
-                  </div>
-                  {booking.tourOptions?.selectedAccommodationDetail && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-600">
-                        Stay: {booking.tourOptions.selectedAccommodationDetail.accommodationCategoryName || "Standard"}
-                        {booking.tourOptions.selectedAccommodationDetail.roomCategoryName
-                          ? ` (${booking.tourOptions.selectedAccommodationDetail.roomCategoryName})`
-                          : ""}
-                      </span>
-                      <span>
-                        +{formatCurrency(
-                          booking.tourOptions.selectedAccommodationDetail.totalCost || 0,
-                          booking.currency
-                        )}
-                      </span>
-                    </div>
-                  )}
-                  {(booking.tourOptions?.selectedAddons || []).map((ad, idx) => (
-                    <div key={ad.addonId || idx} className="flex justify-between">
-                      <span className="text-slate-600">
-                        {ad.name} {ad.quantity > 1 ? `× ${ad.quantity}` : ""}
-                      </span>
-                      <span>+{formatCurrency(ad.totalCost || 0, booking.currency)}</span>
-                    </div>
-                  ))}
-                  {Number(booking.fareBreakdown?.taxes || 0) > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-600">
-                        Taxes ({booking.fareBreakdown?.gstPercentage || 0}% GST)
-                      </span>
-                      <span>{formatCurrency(booking.fareBreakdown.taxes, booking.currency)}</span>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Base Fare</span>
-                    <span>
-                      {formatCurrency(
-                        booking.fareBreakdown?.baseFare,
-                        booking.currency
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Distance Charges</span>
-                    <span>
-                      {formatCurrency(
-                        booking.fareBreakdown?.distanceCharges,
-                        booking.currency
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Duration Charges</span>
-                    <span>
-                      {formatCurrency(
-                        booking.fareBreakdown?.durationCharges,
-                        booking.currency
-                      )}
-                    </span>
-                  </div>
-                </>
-              )}
-              <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-slate-900">
-                <span>Total Payable</span>
-                <span>
-                  {formatCurrency(
-                    booking.totalEstimatedPayable,
-                    booking.currency
-                  )}
-                </span>
               </div>
 
-              {canPay && (
-                <div className="pt-3">
-                  <Button
-                    className="w-full"
-                    onClick={handlePayNow}
-                    disabled={paying}
-                  >
-                    {hasFailedAttempt ? (
-                      <RefreshCw className="h-4 w-4" />
+              <div className="flex items-start gap-2.5">
+                <BedDouble className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                <div>
+                  <p className="font-semibold text-slate-500">
+                    {booking.tourOptions?.selectedAccommodationDetail
+                      ? "Stay & Room"
+                      : "Room Sharing"}
+                  </p>
+                  <p className="font-bold text-slate-900">
+                    {booking.tourOptions?.selectedAccommodationDetail ? (
+                      <>
+                        {booking.tourOptions.selectedAccommodationDetail.accommodationCategoryName}
+                        {booking.tourOptions.selectedAccommodationDetail.roomCategoryName
+                          ? ` • ${booking.tourOptions.selectedAccommodationDetail.roomCategoryName}`
+                          : ""}{" "}
+                        ({booking.accommodationAllocation.roomsReserved} room)
+                      </>
                     ) : (
-                      <CreditCard className="h-4 w-4" />
+                      <>
+                        {booking.accommodationAllocation.roomSharingOption} (
+                        {booking.accommodationAllocation.roomsReserved} room)
+                      </>
                     )}
-                    {paying
-                      ? "Processing Payment..."
-                      : hasFailedAttempt
-                      ? "Retry Payment with Razorpay"
-                      : "Pay Now with Razorpay"}
-                  </Button>
-                  <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-slate-500">
-                    <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-                    Cards, UPI, Netbanking &amp; Wallets via Razorpay Checkout
                   </p>
                 </div>
-              )}
+              </div>
 
-              {booking.paymentStatus === "PAID" && (
-                <div className="pt-3">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setRefundModalOpen(true)}
-                  >
-                    Request Refund
-                  </Button>
-                </div>
-              )}
+              {(booking.accommodationAllocation.hotels || []).map((h, i) => (
+                <p key={i} className="pl-6 text-xs text-slate-600">
+                  • {h.hotelName} ({h.roomTypeName}, {h.nights}N){" "}
+                  {h.isExternal ? "[External Partner]" : "[Platform Inventory]"}
+                </p>
+              ))}
             </div>
+          ) : (
+            <p className="text-xs text-slate-600">
+              Contact: <strong className="text-slate-900">{booking.contactDetails?.fullName}</strong> ({booking.contactDetails?.phone})
+            </p>
+          )}
+        </Card>
+
+        {/* Fare Summary Card */}
+        <Card className="space-y-3 rounded-2xl border border-slate-200/80 p-5 text-sm shadow-xs">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-extrabold text-slate-900">Fare Summary</h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5" /> Razorpay Secure
+            </span>
           </div>
 
-          {payments.length > 0 && (
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <h2 className="text-base font-bold text-slate-900">
-                Payment Transactions
-              </h2>
+          <div className="space-y-2.5 pt-1 text-xs">
+            {booking.bookingCategory === "TOUR_PACKAGE" ? (
+              <>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-slate-600">Base Tour Price</span>
+                  <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">
+                    {formatCurrency(
+                      booking.fareBreakdown?.basePrice ?? booking.totalEstimatedPayable,
+                      booking.currency
+                    )}
+                  </span>
+                </div>
+                {booking.tourOptions?.selectedAccommodationDetail && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-slate-600">
+                      Stay: {booking.tourOptions.selectedAccommodationDetail.accommodationCategoryName || "Standard"}
+                      {booking.tourOptions.selectedAccommodationDetail.roomCategoryName
+                        ? ` (${booking.tourOptions.selectedAccommodationDetail.roomCategoryName})`
+                        : ""}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">
+                      +{formatCurrency(
+                        booking.tourOptions.selectedAccommodationDetail.totalCost || 0,
+                        booking.currency
+                      )}
+                    </span>
+                  </div>
+                )}
+                {(booking.tourOptions?.selectedAddons || []).map((ad, idx) => (
+                  <div key={ad.addonId || idx} className="flex items-start justify-between gap-3">
+                    <span className="text-slate-600">
+                      {ad.name} {ad.quantity > 1 ? `× ${ad.quantity}` : ""}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">
+                      +{formatCurrency(ad.totalCost || 0, booking.currency)}
+                    </span>
+                  </div>
+                ))}
+                {Number(booking.fareBreakdown?.taxes || 0) > 0 && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-slate-600">
+                      Taxes ({booking.fareBreakdown?.gstPercentage || 0}% GST)
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">
+                      {formatCurrency(booking.fareBreakdown.taxes, booking.currency)}
+                    </span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Base Fare</span>
+                  <span className="font-bold text-slate-900">
+                    {formatCurrency(booking.fareBreakdown?.baseFare, booking.currency)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Distance Charges</span>
+                  <span className="font-bold text-slate-900">
+                    {formatCurrency(booking.fareBreakdown?.distanceCharges, booking.currency)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-600">Duration Charges</span>
+                  <span className="font-bold text-slate-900">
+                    {formatCurrency(booking.fareBreakdown?.durationCharges, booking.currency)}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+            <div>
+              <p className="text-sm font-extrabold text-slate-900">Total Payable</p>
+              <p className="text-[11px] text-slate-500">Includes all add-ons &amp; taxes</p>
+            </div>
+            <span className="text-xl font-black text-slate-950">
+              {formatCurrency(booking.totalEstimatedPayable, booking.currency)}
+            </span>
+          </div>
+
+          {canPay && (
+            <div className="pt-2 space-y-2">
+              <Button
+                className="w-full rounded-full py-3 text-sm font-bold"
+                onClick={() =>
+                  handlePayNow(
+                    nextPendingTerm
+                      ? { installmentTermNumber: nextPendingTerm.termNumber }
+                      : { payFullRemaining: true }
+                  )
+                }
+                disabled={paying}
+              >
+                {hasFailedAttempt ? (
+                  <RefreshCw className="h-4 w-4" />
+                ) : (
+                  <CreditCard className="h-4 w-4" />
+                )}
+                {paying
+                  ? "Processing Payment..."
+                  : nextPendingTerm
+                  ? `Pay Term ${nextPendingTerm.termNumber} (${formatCurrency(nextPendingTerm.amount, booking.currency)})`
+                  : hasFailedAttempt
+                  ? "Retry Payment with Razorpay"
+                  : "Pay Now with Razorpay"}
+              </Button>
+              {nextPendingTerm && (
+                <Button
+                  variant="outline"
+                  className="w-full rounded-full py-2.5 text-xs font-bold"
+                  onClick={() => handlePayNow({ payFullRemaining: true })}
+                  disabled={paying}
+                >
+                  Pay Full Remaining Balance ({formatCurrency(remainingPayable, booking.currency)})
+                </Button>
+              )}
+              <p className="mt-2.5 flex items-center justify-center gap-1 text-center text-[11px] text-slate-500">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                Cards, UPI, Netbanking &amp; Wallets via Razorpay Checkout
+              </p>
+            </div>
+          )}
+
+          {booking.paymentStatus === "PAID" && (
+            <div className="pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full rounded-full"
+                onClick={() => setRefundModalOpen(true)}
+              >
+                Request Refund
+              </Button>
+            </div>
+          )}
+        </Card>
+
+        {canCancel && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setCancelModalOpen(true);
+                setEstimateLoading(true);
+                bookingService
+                  .getCancellationEstimate(id)
+                  .then((est) => setCancelEstimate(est))
+                  .catch(() => setCancelEstimate(null))
+                  .finally(() => setEstimateLoading(false));
+              }}
+              className="rounded-full border border-rose-300 bg-white px-6 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+            >
+              Cancel Booking
+            </button>
+          </div>
+        )}
+
+        {payments.length > 0 && (
+          <Card className="rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+            <h2 className="text-sm font-extrabold text-slate-900">
+              Payment Transactions
+            </h2>
               <div className="mt-3 space-y-2">
                 {payments.map((p) => (
                   <div
@@ -507,12 +726,12 @@ export default function BookingDetailsPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
           {Array.isArray(booking.timeline) && booking.timeline.length > 0 && (
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <h2 className="font-bold text-slate-900">Booking Timeline</h2>
+            <Card className="rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+              <h2 className="text-sm font-extrabold text-slate-900">Booking Timeline</h2>
               <div className="mt-3 space-y-2">
                 {booking.timeline.map((ev, idx) => (
                   <div
@@ -528,9 +747,8 @@ export default function BookingDetailsPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
-        </Card>
       </div>
 
       <Modal

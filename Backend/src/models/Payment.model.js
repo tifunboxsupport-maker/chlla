@@ -77,6 +77,16 @@ const paymentSchema = new mongoose.Schema(
       enum: PAYMENT_PURPOSES,
       default: "FULL_BOOKING",
     },
+    installmentTermNumber: {
+      type: Number,
+      min: 1,
+      max: 3,
+      default: null,
+    },
+    payFullRemaining: {
+      type: Boolean,
+      default: false,
+    },
     gatewayResponse: {
       type: mongoose.Schema.Types.Mixed,
       select: false,

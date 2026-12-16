@@ -264,6 +264,38 @@ const bookingSchema = new mongoose.Schema(
       default: null,
     },
     totalEstimatedPayable: { type: Number, min: 0, required: true },
+    paymentPlanMode: {
+      type: String,
+      enum: ["FULL", "INSTALLMENTS_3"],
+      default: "FULL",
+    },
+    amountPaid: { type: Number, min: 0, default: 0 },
+    amountRemaining: { type: Number, min: 0, default: 0 },
+    installments: {
+      type: [
+        {
+          termNumber: { type: Number, required: true, min: 1, max: 3 },
+          code: { type: String, trim: true, required: true },
+          label: { type: String, trim: true, required: true },
+          stageNote: { type: String, trim: true, default: "" },
+          percentage: { type: Number, min: 0, max: 100, required: true },
+          amount: { type: Number, min: 0, required: true },
+          status: {
+            type: String,
+            enum: ["PENDING", "PAID"],
+            default: "PENDING",
+          },
+          paidAt: { type: Date, default: null },
+          paymentId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Payment",
+            default: null,
+          },
+          transactionRef: { type: String, trim: true, default: "" },
+        },
+      ],
+      default: [],
+    },
 
     bookingStatus: {
       type: String,

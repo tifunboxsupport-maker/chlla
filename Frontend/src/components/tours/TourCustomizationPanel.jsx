@@ -51,11 +51,13 @@ export default function TourCustomizationPanel({
   const addonCategories = customization?.addonCategories || [];
   const addons = customization?.addons || [];
 
-  const [activeFilter, setActiveFilter] = useState("ALL");
   const [openSections, setOpenSections] = useState({ stay: true });
 
-  const toggleSection = (key) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleSection = (key, defaultOpen = false) => {
+    setOpenSections((prev) => ({
+      ...prev,
+      [key]: prev[key] === undefined ? !defaultOpen : !prev[key],
+    }));
   };
 
   const activeAcc =
@@ -75,8 +77,6 @@ export default function TourCustomizationPanel({
     }))
     .filter((g) => g.items.length > 0);
 
-  const showStay = activeFilter === "ALL" || activeFilter === "STAY";
-
   return (
     <div className="space-y-4">
       <div>
@@ -86,60 +86,6 @@ export default function TourCustomizationPanel({
         <p className="mt-0.5 text-xs text-slate-500">
           Choose a category below to customize stay, rooms, and add-on services.
         </p>
-      </div>
-
-      {/* Category Filter Pills */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => setActiveFilter("ALL")}
-          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-            activeFilter === "ALL"
-              ? "bg-[#0B2559] text-white shadow-xs"
-              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          All Options
-        </button>
-        {accommodationOptions.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("STAY");
-              setOpenSections((p) => ({ ...p, stay: true }));
-            }}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-              activeFilter === "STAY"
-                ? "bg-[#0B2559] text-white shadow-xs"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            Stay &amp; Rooms
-          </button>
-        )}
-        {groupedAddons.map((cat) => {
-          const selectedCount = cat.items.filter(
-            (item) => (selectedAddonsMap[item._id] || 0) > 0
-          ).length;
-          return (
-            <button
-              key={cat._id}
-              type="button"
-              onClick={() => {
-                setActiveFilter(cat._id);
-                setOpenSections((p) => ({ ...p, [cat._id]: true }));
-              }}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                activeFilter === cat._id
-                  ? "bg-[#0B2559] text-white shadow-xs"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {cat.name.split("&")[0].trim()}
-              {selectedCount > 0 ? ` (${selectedCount})` : ""}
-            </button>
-          );
-        })}
       </div>
 
       {/* 1. Travellers (Always Visible) */}
@@ -178,7 +124,7 @@ export default function TourCustomizationPanel({
       </div>
 
       {/* 2. Stay & Room Category (Collapsible Category Card) */}
-      {showStay && accommodationOptions.length > 0 && (
+      {accommodationOptions.length > 0 && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <button
             type="button"
@@ -215,14 +161,18 @@ export default function TourCustomizationPanel({
                         key={acc._id}
                         type="button"
                         onClick={() => onSelectAcc(acc)}
-                        className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition ${
-                          selected
-                            ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
-                            : "border-slate-200 bg-white hover:border-slate-300"
-                        }`}
+                        className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition ${selected
+                          ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                          }`}
                       >
-                        <span className="truncate pr-2 text-xs font-bold text-slate-900">
-                          {acc.name}
+                        <span className="flex items-center gap-1.5 truncate pr-2 text-xs font-bold text-slate-900">
+                          {selected && (
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                              <Check className="h-2.5 w-2.5" />
+                            </span>
+                          )}
+                          <span className="truncate">{acc.name}</span>
                         </span>
                         <span className="shrink-0 text-right">
                           <span className="block text-xs font-extrabold text-emerald-700">
@@ -255,17 +205,15 @@ export default function TourCustomizationPanel({
                           key={room._id}
                           type="button"
                           onClick={() => onSelectRoom(room._id)}
-                          className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${
-                            selected
-                              ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                          }`}
+                          className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${selected
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            }`}
                         >
                           <span className="font-bold">{room.name}</span>
                           <span
-                            className={`ml-1.5 text-[11px] ${
-                              selected ? "text-emerald-100" : "text-emerald-700"
-                            }`}
+                            className={`ml-1.5 text-[11px] ${selected ? "text-emerald-100" : "text-emerald-700"
+                              }`}
                           >
                             {room.additionalPrice > 0
                               ? `+${formatCurrency(room.additionalPrice)}`
@@ -282,12 +230,10 @@ export default function TourCustomizationPanel({
         </div>
       )}
 
-      {/* 3. Optional Add-on Categories (Each as Clean Collapsible Category Card) */}
-      {groupedAddons
-        .filter((g) => activeFilter === "ALL" || activeFilter === g._id)
-        .map((group) => {
+      {/* 3. Optional Add-on Categories (Expanded by default so + Add buttons are immediately visible) */}
+      {groupedAddons.map((group) => {
           const Icon = getCategoryIcon(group.name);
-          const isOpen = activeFilter === group._id || Boolean(openSections[group._id]);
+          const isOpen = openSections[group._id] !== false;
           const selectedCount = group.items.filter(
             (i) => (selectedAddonsMap[i._id] || 0) > 0
           ).length;
@@ -299,7 +245,7 @@ export default function TourCustomizationPanel({
             >
               <button
                 type="button"
-                onClick={() => toggleSection(group._id)}
+                onClick={() => toggleSection(group._id, true)}
                 className="flex w-full items-center justify-between gap-3 bg-slate-50/80 px-4 py-3 text-left"
               >
                 <div className="min-w-0">
@@ -335,11 +281,10 @@ export default function TourCustomizationPanel({
                     return (
                       <div
                         key={addon._id}
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5 transition ${
-                          isSelected
-                            ? "border-emerald-300 bg-emerald-50/50"
-                            : "border-slate-100 bg-slate-50/50"
-                        }`}
+                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5 transition ${isSelected
+                          ? "border-emerald-300 bg-emerald-50/50"
+                          : "border-slate-100 bg-slate-50/50"
+                          }`}
                       >
                         <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5">
                           <span
@@ -347,11 +292,10 @@ export default function TourCustomizationPanel({
                               e.preventDefault();
                               onToggleAddon(addon);
                             }}
-                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                              isSelected
-                                ? "border-emerald-600 bg-emerald-600 text-white"
-                                : "border-slate-300 bg-white"
-                            }`}
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isSelected
+                              ? "border-emerald-600 bg-emerald-600 text-white"
+                              : "border-slate-300 bg-white"
+                              }`}
                           >
                             {isSelected && <Check className="h-3 w-3" />}
                           </span>

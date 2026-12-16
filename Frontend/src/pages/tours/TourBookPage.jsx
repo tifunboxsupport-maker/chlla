@@ -54,6 +54,7 @@ export default function TourBookPage() {
   const [submitting, setSubmitting] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [paymentPlanMode, setPaymentPlanMode] = useState("FULL");
 
   // B2B state
   const [b2bQuote, setB2bQuote] = useState(null);
@@ -106,7 +107,7 @@ export default function TourBookPage() {
           }
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -125,15 +126,12 @@ export default function TourBookPage() {
         const selectedAddons = Object.entries(selectedAddonsMap)
           .filter(([, qty]) => qty > 0)
           .map(([addonId, quantity]) => ({ addonId, quantity }));
-        const est = await bookingService.estimateTourBooking({
+        const est = await tourService.calculateTourPrice({
           tourPackageId: tour.id,
-          ...(bookingForm.tourDepartureId
-            ? { tourDepartureId: bookingForm.tourDepartureId }
-            : { travelDate: bookingForm.travelDate }),
+          travelDate: bookingForm.travelDate || new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10),
           adults: Number(bookingForm.adults || 1),
           children: Number(bookingForm.children || 0),
           infants: Number(bookingForm.infants || 0),
-          roomSharingOption: bookingForm.roomSharingOption,
           ...(selectedAccId ? { selectedAccommodationCategoryId: selectedAccId } : {}),
           ...(selectedRoomId ? { selectedRoomCategoryId: selectedRoomId } : {}),
           selectedAddons,
@@ -288,6 +286,7 @@ export default function TourBookPage() {
         },
         specialRequests: bookingForm.specialRequests,
         couponCode: appliedCoupon?.code || undefined,
+        paymentPlanMode,
       });
 
       toast.success("Tour booking created! Proceed to payment.");
@@ -318,7 +317,7 @@ export default function TourBookPage() {
   const finalTotal = isB2B
     ? b2bQuote?.finalPayableAmount || tour.startingPrice * Number(bookingForm.adults || 2)
     : estimate?.breakdown?.finalEstimatedAmount ||
-      tour.startingPrice * Number(bookingForm.adults || 2);
+    tour.startingPrice * Number(bookingForm.adults || 2);
 
   return (
     <>
@@ -445,6 +444,86 @@ export default function TourBookPage() {
               />
             </div>
 
+            {/* Payment Option: One-Time Full vs 3 Easy Terms */}
+            {!isB2B && (
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">Choose Payment Option</h2>
+                  <p className="text-xs text-slate-500">
+                    Pay 100% upfront or split into 3 easy terms (On Going, On Arriving, Before Trip End).
+                  </p>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentPlanMode("FULL")}
+                    className={`rounded-2xl border p-3.5 text-left transition ${
+                      paymentPlanMode === "FULL"
+                        ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <p className="text-xs font-extrabold text-slate-900">One-Time Full Payment</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">Pay 100% now in one go</p>
+                    <p className="mt-2 text-sm font-black text-emerald-700">
+                      {formatCurrency(finalTotal)}
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentPlanMode("INSTALLMENTS_3")}
+                    className={`rounded-2xl border p-3.5 text-left transition ${
+                      paymentPlanMode === "INSTALLMENTS_3"
+                        ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <p className="text-xs font-extrabold text-slate-900">3 Easy Terms (40% / 30% / 30%)</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">Pay as you travel</p>
+                    <p className="mt-2 text-sm font-black text-emerald-700">
+                      {formatCurrency(Math.round(finalTotal * 0.4 * 100) / 100)}{" "}
+                      <span className="text-[11px] font-semibold text-slate-500">due now</span>
+                    </p>
+                  </button>
+                </div>
+
+                {paymentPlanMode === "INSTALLMENTS_3" && (
+                  <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">1st Term (40%) — On Going / Booking</span>
+                      <span className="font-bold text-slate-900">
+                        {formatCurrency(Math.round(finalTotal * 0.4 * 100) / 100)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">2nd Term (30%) — On Arriving</span>
+                      <span className="font-bold text-slate-900">
+                        {formatCurrency(Math.round(finalTotal * 0.3 * 100) / 100)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">3rd Term (30%) — Before Trip End</span>
+                      <span className="font-bold text-slate-900">
+                        {formatCurrency(
+                          Math.max(
+                            0,
+                            Math.round(
+                              (finalTotal -
+                                Math.round(finalTotal * 0.4 * 100) / 100 -
+                                Math.round(finalTotal * 0.3 * 100) / 100) *
+                                100
+                            ) / 100
+                          )
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Contact & Coupon Details */}
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
               <h2 className="text-sm font-bold text-slate-900">
@@ -557,10 +636,18 @@ export default function TourBookPage() {
               <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
                 <div>
                   <p className="font-display text-lg font-black text-slate-900">
-                    {formatCurrency(finalTotal)}
+                    {formatCurrency(
+                      !isB2B && paymentPlanMode === "INSTALLMENTS_3"
+                        ? Math.round(finalTotal * 0.4 * 100) / 100
+                        : finalTotal
+                    )}
                   </p>
                   <p className="text-[11px] font-medium text-slate-500">
-                    {estimating ? "Updating price..." : "Final payable amount"}
+                    {estimating
+                      ? "Updating price..."
+                      : !isB2B && paymentPlanMode === "INSTALLMENTS_3"
+                      ? `1st Term due now (Total ${formatCurrency(finalTotal)})`
+                      : "Final payable amount"}
                   </p>
                 </div>
                 <Button type="submit" disabled={submitting} className="rounded-full px-7 py-3">

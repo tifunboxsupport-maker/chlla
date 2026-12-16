@@ -169,7 +169,7 @@ export default function AdminLayout() {
   };
 
   const renderNav = () => (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {NAV_GROUPS.map((group) => {
         const visibleItems = group.items.filter(
           (item) => !item.permission || hasPermission(user, item.permission)
@@ -210,9 +210,9 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-slate-50 lg:h-screen lg:overflow-hidden">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col bg-slate-900 text-white lg:flex">
+      <aside className="hidden w-64 shrink-0 flex-col bg-slate-900 text-white lg:flex lg:h-full">
         <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
           <Link to="/admin" className="flex items-center gap-2.5 font-display text-base font-bold">
             <img
@@ -272,8 +272,8 @@ export default function AdminLayout() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"

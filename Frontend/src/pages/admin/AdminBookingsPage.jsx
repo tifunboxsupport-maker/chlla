@@ -327,7 +327,23 @@ export default function AdminBookingsPage() {
                         <p className="mt-1 text-[11px] text-slate-500">{b.paymentStatus}</p>
                       </td>
                       <td className="px-4 py-3 font-semibold">
-                        {formatCurrency(b.totalEstimatedPayable, b.currency)}
+                        <div>{formatCurrency(b.totalEstimatedPayable, b.currency)}</div>
+                        {(b.paymentPlanMode === "INSTALLMENTS_3" || b.paymentStatus === "PARTIALLY_PAID") && (
+                          <div className="mt-0.5 text-[11px] font-medium">
+                            <span className="text-emerald-700">
+                              Paid: {formatCurrency(b.amountPaid || 0, b.currency)}
+                            </span>
+                            {" • "}
+                            <span className="text-amber-700">
+                              Pending:{" "}
+                              {formatCurrency(
+                                b.amountRemaining ??
+                                  Math.max(0, (b.totalEstimatedPayable || 0) - (b.amountPaid || 0)),
+                                b.currency
+                              )}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button
@@ -384,7 +400,8 @@ export default function AdminBookingsPage() {
                 <strong>Category:</strong> {selected.bookingCategory || "VEHICLE_RENTAL"}
               </p>
               <p>
-                <strong>Customer:</strong> {selected.contactDetails?.fullName} ({selected.contactDetails?.phone})
+                <strong>Customer:</strong> {selected.contactDetails?.fullName} ({selected.contactDetails?.phone}
+                {selected.contactDetails?.email ? ` • ${selected.contactDetails.email}` : ""})
               </p>
               <p>
                 <strong>Service:</strong>{" "}
@@ -393,9 +410,17 @@ export default function AdminBookingsPage() {
                   : selected.vehicleSnapshot?.vehicleName}
               </p>
               <p>
+                <strong>Dates:</strong> {formatDateTime(selected.startAt)} → {formatDateTime(selected.endAt)}
+              </p>
+              <p>
                 <strong>Payable:</strong>{" "}
                 {formatCurrency(selected.totalEstimatedPayable, selected.currency)} ({selected.paymentStatus})
               </p>
+              {selected.specialRequests && (
+                <p>
+                  <strong>Special Requests:</strong> {selected.specialRequests}
+                </p>
+              )}
               {selected.holdExpiresAt && (
                 <p>
                   <strong>Hold Expires:</strong> {formatDateTime(selected.holdExpiresAt)}
@@ -403,22 +428,180 @@ export default function AdminBookingsPage() {
               )}
             </div>
 
-            {selected.bookingCategory === "TOUR_PACKAGE" && selected.accommodationAllocation && (
-              <div className="rounded-xl border border-slate-200 p-3 text-xs space-y-1">
-                <p className="font-semibold text-slate-900">Tour Accommodation &amp; Travellers</p>
-                <p>
-                  Travellers: {selected.travellers?.adults} Adults, {selected.travellers?.children} Children,{" "}
-                  {selected.travellers?.infants} Infants
-                </p>
-                <p>
-                  Room Sharing: {selected.accommodationAllocation.roomSharingOption} (
-                  {selected.accommodationAllocation.roomsReserved} rooms)
-                </p>
-                {(selected.accommodationAllocation.hotels || []).map((h, i) => (
-                  <p key={i}>
-                    • {h.hotelName} — {h.roomTypeName} ({h.nights}N)
+            {selected.bookingCategory === "TOUR_PACKAGE" && (
+              <div className="space-y-3">
+                {/* Travellers, Stay & Room Selection */}
+                <div className="rounded-xl border border-slate-200 p-3 text-xs space-y-1.5">
+                  <p className="font-semibold text-slate-900">Tour Accommodation &amp; Travellers</p>
+                  <p>
+                    <strong>Travellers:</strong> {selected.travellers?.adults || 1} Adults,{" "}
+                    {selected.travellers?.children || 0} Children, {selected.travellers?.infants || 0} Infants
                   </p>
-                ))}
+                  {selected.tourOptions?.selectedAccommodationDetail ? (
+                    <p>
+                      <strong>Selected Stay &amp; Room:</strong>{" "}
+                      {selected.tourOptions.selectedAccommodationDetail.accommodationCategoryName || "Standard"}
+                      {selected.tourOptions.selectedAccommodationDetail.roomCategoryName
+                        ? ` • ${selected.tourOptions.selectedAccommodationDetail.roomCategoryName}`
+                        : ""}{" "}
+                      ({selected.accommodationAllocation?.roomsReserved || 1} room(s))
+                    </p>
+                  ) : selected.accommodationAllocation ? (
+                    <p>
+                      <strong>Room Sharing:</strong> {selected.accommodationAllocation.roomSharingOption} (
+                      {selected.accommodationAllocation.roomsReserved} rooms)
+                    </p>
+                  ) : null}
+                  {(selected.accommodationAllocation?.hotels || []).map((h, i) => (
+                    <p key={i}>
+                      • {h.hotelName} — {h.roomTypeName} ({h.nights}N)
+                    </p>
+                  ))}
+                </div>
+
+                {/* Selected Add-ons at Checkout */}
+                {(selected.tourOptions?.selectedAddons || []).length > 0 && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 text-xs space-y-1.5">
+                    <p className="font-semibold text-emerald-950">
+                      Customer Selected Add-ons ({selected.tourOptions.selectedAddons.length})
+                    </p>
+                    <div className="space-y-1">
+                      {selected.tourOptions.selectedAddons.map((ad, idx) => (
+                        <div key={ad.addonId || idx} className="flex items-center justify-between gap-2">
+                          <span className="text-slate-700">
+                            • <strong>{ad.name}</strong>
+                            {ad.categoryName ? ` (${ad.categoryName})` : ""}
+                            {ad.quantity > 1 ? ` × ${ad.quantity}` : ""}
+                            {ad.pricingUnit ? ` [${ad.pricingUnit.replace("_", " ").toLowerCase()}]` : ""}
+                          </span>
+                          <span className="shrink-0 font-bold text-emerald-700">
+                            +{formatCurrency(ad.totalCost || 0, selected.currency)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Sightseeing Included Snapshot */}
+                {(selected.tourOptions?.sightseeingSnapshot || []).some(
+                  (d) => (d.sightseeingPlaces || []).length > 0
+                ) && (
+                  <div className="rounded-xl border border-slate-200 p-3 text-xs space-y-1.5">
+                    <p className="font-semibold text-slate-900">Included Sightseeing Snapshot</p>
+                    {selected.tourOptions.sightseeingSnapshot.map((day, idx) =>
+                      (day.sightseeingPlaces || []).length > 0 ? (
+                        <p key={idx} className="text-slate-600">
+                          <strong>Day {day.dayNumber}:</strong> {day.sightseeingPlaces.join(", ")}
+                        </p>
+                      ) : null
+                    )}
+                  </div>
+                )}
+
+                {/* Checkout Price Breakdown */}
+                {selected.fareBreakdown && (
+                  <div className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
+                    <p className="font-semibold text-slate-900">Checkout Price Breakdown</p>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">Base Tour Price</span>
+                      <span className="font-semibold">
+                        {formatCurrency(selected.fareBreakdown.basePrice ?? selected.totalEstimatedPayable, selected.currency)}
+                      </span>
+                    </div>
+                    {Number(selected.fareBreakdown.accommodationCharge || 0) > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Stay &amp; Room Upgrade</span>
+                        <span className="font-semibold text-emerald-700">
+                          +{formatCurrency(selected.fareBreakdown.accommodationCharge, selected.currency)}
+                        </span>
+                      </div>
+                    )}
+                    {Number(selected.fareBreakdown.addonsTotal || 0) > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Add-ons Total</span>
+                        <span className="font-semibold text-emerald-700">
+                          +{formatCurrency(selected.fareBreakdown.addonsTotal, selected.currency)}
+                        </span>
+                      </div>
+                    )}
+                    {Number(selected.fareBreakdown.taxes || 0) > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Taxes ({selected.fareBreakdown.gstPercentage || 0}% GST)</span>
+                        <span className="font-semibold">
+                          {formatCurrency(selected.fareBreakdown.taxes, selected.currency)}
+                        </span>
+                      </div>
+                    )}
+                    {selected.couponSnapshot?.discountAmount > 0 && (
+                      <div className="flex justify-between text-emerald-700">
+                        <span>Coupon ({selected.couponSnapshot.code})</span>
+                        <span>-{formatCurrency(selected.couponSnapshot.discountAmount, selected.currency)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold text-slate-900">
+                      <span>Final Payable</span>
+                      <span>{formatCurrency(selected.totalEstimatedPayable, selected.currency)}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3-Term Payment Progress & Pending Balance */}
+                {(selected.paymentPlanMode === "INSTALLMENTS_3" ||
+                  selected.paymentStatus === "PARTIALLY_PAID" ||
+                  (selected.installments || []).length > 0) && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-xs space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-slate-900">
+                        Payment Schedule ({selected.paymentPlanMode === "INSTALLMENTS_3" ? "3 Easy Terms" : "One-Time"})
+                      </p>
+                      <span className="font-bold text-amber-800">
+                        Pending:{" "}
+                        {formatCurrency(
+                          selected.amountRemaining ??
+                            Math.max(0, (selected.totalEstimatedPayable || 0) - (selected.amountPaid || 0)),
+                          selected.currency
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[11px] text-slate-600">
+                      <span>
+                        Paid: <strong className="text-emerald-700">{formatCurrency(selected.amountPaid || 0, selected.currency)}</strong>
+                      </span>
+                      <span>
+                        Total: <strong className="text-slate-900">{formatCurrency(selected.totalEstimatedPayable, selected.currency)}</strong>
+                      </span>
+                    </div>
+                    {(selected.installments || []).length > 0 && (
+                      <div className="space-y-1 pt-1">
+                        {selected.installments.map((inst) => (
+                          <div
+                            key={inst.termNumber}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5"
+                          >
+                            <span className="text-slate-700">
+                              {inst.label}
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="font-bold text-slate-900">
+                                {formatCurrency(inst.amount, selected.currency)}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  inst.status === "PAID"
+                                    ? "bg-emerald-100 text-emerald-800"
+                                    : "bg-amber-100 text-amber-800"
+                                }`}
+                              >
+                                {inst.status}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

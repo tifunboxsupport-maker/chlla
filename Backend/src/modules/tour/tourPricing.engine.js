@@ -130,22 +130,23 @@ export const calculateTourPriceEstimate = async (input) => {
   let selectedTransportOption = null;
   const selectedOptionalActivities = [];
 
-  if (input.roomSharingOption) {
+  if (
+    input.roomSharingOption &&
+    !input.selectedAccommodationCategoryId &&
+    !input.selectedRoomCategoryId &&
+    (rule.roomSharingOptions || []).length > 0
+  ) {
     const share = (rule.roomSharingOptions || []).find(
       (o) => o.option === input.roomSharingOption
     );
-    if (!share) {
-      throw new ApiError(
-        400,
-        `Room sharing option ${input.roomSharingOption} is not configured`
-      );
+    if (share) {
+      const shareCost = multiplyMoney(share.supplementPerPerson, payingTravellers);
+      additionalCharges = addMoney(additionalCharges, shareCost);
+      selectedAccommodationOption = {
+        roomSharingOption: share.option,
+        supplementCost: shareCost,
+      };
     }
-    const shareCost = multiplyMoney(share.supplementPerPerson, payingTravellers);
-    additionalCharges = addMoney(additionalCharges, shareCost);
-    selectedAccommodationOption = {
-      roomSharingOption: share.option,
-      supplementCost: shareCost,
-    };
   }
 
   if (input.selectedHotelUpgradeIndex !== undefined) {
