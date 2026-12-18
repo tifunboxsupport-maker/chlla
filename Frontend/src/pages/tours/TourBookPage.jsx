@@ -54,7 +54,7 @@ export default function TourBookPage() {
   const [submitting, setSubmitting] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [paymentPlanMode, setPaymentPlanMode] = useState("FULL");
+  const [paymentPlanMode, setPaymentPlanMode] = useState("INSTALLMENTS_3");
 
   // B2B state
   const [b2bQuote, setB2bQuote] = useState(null);
@@ -103,7 +103,13 @@ export default function TourBookPage() {
             cust.accommodationOptions[0];
           setSelectedAccId(defAcc._id);
           if (defAcc.rooms?.length) {
-            setSelectedRoomId(defAcc.rooms[0]._id);
+            const defRoom =
+              (defAcc.defaultRoomCategoryId &&
+                defAcc.rooms.find(
+                  (r) => String(r._id) === String(defAcc.defaultRoomCategoryId)
+                )) ||
+              defAcc.rooms[0];
+            setSelectedRoomId(defRoom._id);
           }
         }
       })
@@ -210,8 +216,8 @@ export default function TourBookPage() {
       navigate("/login");
       return;
     }
-    if (!bookingForm.contactName.trim() || !bookingForm.contactPhone.trim()) {
-      toast.error("Please enter contact full name and phone number");
+    if (isB2B && (!bookingForm.contactName.trim() || !bookingForm.contactPhone.trim())) {
+      toast.error("Please enter customer full name and phone number");
       return;
     }
 
@@ -322,54 +328,57 @@ export default function TourBookPage() {
   return (
     <>
       <Seo title={`Customize & Book — ${tour.title}`} canonicalPath={`/tours/${tour.slug || tour.id}/book`} />
-      <div className="min-h-screen bg-slate-50 pb-28 sm:py-6">
-        <div className="mx-auto max-w-3xl px-4">
+      <div className="min-h-screen bg-[#FDFBF9] pb-28 sm:py-6">
+        <div className="mx-auto max-w-2xl px-4">
           {/* Header */}
-          <div className="flex items-center gap-3 py-4">
+          <div className="flex items-start gap-3 py-4">
             <button
               type="button"
               onClick={() => navigate(`/tours/${tour.slug || tour.id}${isB2B ? "?source=b2b" : ""}`)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-xs hover:bg-slate-50"
+              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-800 shadow-xs hover:bg-slate-50"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#6B1D2F]">
                 Customize &amp; Book Tour
               </p>
-              <h1 className="truncate font-display text-lg font-black text-slate-900 sm:text-xl">
+              <h1 className="font-display text-xl font-black leading-snug text-slate-900 sm:text-2xl">
                 {tour.title}
               </h1>
             </div>
           </div>
 
           {/* Tour Summary Strip */}
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
+          <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs">
             <img
               src={tour.image}
               alt={tour.title}
-              className="h-16 w-20 shrink-0 rounded-xl object-cover"
+              className="h-16 w-16 shrink-0 rounded-xl object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-slate-900">{tour.title}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-                <MapPin className="h-3.5 w-3.5 text-[#0B2559]" />
-                {tour.destination} • {tour.durationDays}D / {tour.durationNights}N
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-[#6B1D2F]">
+                  {tour.durationDays}D / {tour.durationNights}N Circuit
+                </span>
+                <span className="shrink-0 font-bold text-slate-700">
+                  Base {formatCurrency(tour.startingPrice)}/pax
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-sm font-extrabold text-slate-900">
+                {tour.destination}
               </p>
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-xs text-slate-500">Base</p>
-              <p className="text-sm font-black text-slate-900">
-                {formatCurrency(tour.startingPrice)}/pax
+              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                {tour.title} • Daily breakfast &amp; transfers
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleConfirmBooking} className="mt-5 space-y-5">
+          <form onSubmit={handleConfirmBooking} className="mt-4 space-y-4">
             {/* Departure / Travel Date */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                <Calendar className="h-4 w-4 text-emerald-600" /> Travel / Departure Date
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <p className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                <Calendar className="h-4 w-4 text-[#6B1D2F]" /> Travel &amp; Departure Date
               </p>
               {isB2B || departures.length === 0 ? (
                 <Input
@@ -401,8 +410,7 @@ export default function TourBookPage() {
             </div>
 
             {/* Dynamic Customization Panel (Stay, Room, Add-ons & Live Price Breakdown) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <TourCustomizationPanel
+            <TourCustomizationPanel
                 customization={customization}
                 adults={Number(bookingForm.adults || 1)}
                 childrenCount={Number(bookingForm.children || 0)}
@@ -413,7 +421,13 @@ export default function TourBookPage() {
                 selectedAccId={selectedAccId}
                 onSelectAcc={(acc) => {
                   setSelectedAccId(acc._id);
-                  setSelectedRoomId(acc.rooms?.[0]?._id || "");
+                  const defRoom =
+                    (acc.defaultRoomCategoryId &&
+                      acc.rooms?.find(
+                        (r) => String(r._id) === String(acc.defaultRoomCategoryId)
+                      )) ||
+                    acc.rooms?.[0];
+                  setSelectedRoomId(defRoom?._id || "");
                 }}
                 selectedRoomId={selectedRoomId}
                 onSelectRoom={(rid) => setSelectedRoomId(rid)}
@@ -442,13 +456,12 @@ export default function TourBookPage() {
                 estimate={estimate}
                 estimating={estimating}
               />
-            </div>
 
             {/* Payment Option: One-Time Full vs 3 Easy Terms */}
             {!isB2B && (
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">Choose Payment Option</h2>
+                  <h2 className="text-sm font-extrabold text-slate-900">Choose Payment Option</h2>
                   <p className="text-xs text-slate-500">
                     Pay 100% upfront or split into 3 easy terms (On Going, On Arriving, Before Trip End).
                   </p>
@@ -460,13 +473,13 @@ export default function TourBookPage() {
                     onClick={() => setPaymentPlanMode("FULL")}
                     className={`rounded-2xl border p-3.5 text-left transition ${
                       paymentPlanMode === "FULL"
-                        ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
+                        ? "border-[#6B1D2F] bg-[#FDFBF9] ring-1 ring-[#6B1D2F]"
                         : "border-slate-200 bg-white hover:border-slate-300"
                     }`}
                   >
                     <p className="text-xs font-extrabold text-slate-900">One-Time Full Payment</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">Pay 100% now in one go</p>
-                    <p className="mt-2 text-sm font-black text-emerald-700">
+                    <p className="mt-2 text-sm font-black text-[#6B1D2F]">
                       {formatCurrency(finalTotal)}
                     </p>
                   </button>
@@ -476,13 +489,13 @@ export default function TourBookPage() {
                     onClick={() => setPaymentPlanMode("INSTALLMENTS_3")}
                     className={`rounded-2xl border p-3.5 text-left transition ${
                       paymentPlanMode === "INSTALLMENTS_3"
-                        ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
+                        ? "border-[#6B1D2F] bg-[#FDFBF9] ring-1 ring-[#6B1D2F]"
                         : "border-slate-200 bg-white hover:border-slate-300"
                     }`}
                   >
                     <p className="text-xs font-extrabold text-slate-900">3 Easy Terms (40% / 30% / 30%)</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">Pay as you travel</p>
-                    <p className="mt-2 text-sm font-black text-emerald-700">
+                    <p className="mt-2 text-sm font-black text-[#6B1D2F]">
                       {formatCurrency(Math.round(finalTotal * 0.4 * 100) / 100)}{" "}
                       <span className="text-[11px] font-semibold text-slate-500">due now</span>
                     </p>
@@ -490,7 +503,7 @@ export default function TourBookPage() {
                 </div>
 
                 {paymentPlanMode === "INSTALLMENTS_3" && (
-                  <div className="space-y-1.5 rounded-xl bg-slate-50 p-3 text-xs">
+                  <div className="space-y-1.5 rounded-xl bg-[#FDFBF9] border border-slate-200/70 p-3 text-xs">
                     <div className="flex justify-between">
                       <span className="text-slate-600">1st Term (40%) — On Going / Booking</span>
                       <span className="font-bold text-slate-900">
@@ -524,77 +537,75 @@ export default function TourBookPage() {
               </div>
             )}
 
-            {/* Contact & Coupon Details */}
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <h2 className="text-sm font-bold text-slate-900">
-                {isB2B ? "Customer & B2B Details" : "Traveller Contact Details"}
-              </h2>
+            {/* B2B Customer Entry (Only for B2B Agents) */}
+            {isB2B ? (
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <h2 className="text-sm font-bold text-slate-900">Customer &amp; B2B Details</h2>
 
-              {isB2B && savedCustomers.length > 0 && (
-                <Select
-                  label="Reuse Saved Customer (Optional)"
-                  value={b2bCustomerId}
-                  onChange={(e) => {
-                    const cid = e.target.value;
-                    setB2bCustomerId(cid);
-                    const c = savedCustomers.find((x) => x._id === cid);
-                    if (c) {
-                      setBookingForm((p) => ({
-                        ...p,
-                        contactName: c.fullName || "",
-                        contactPhone: c.phone || "",
-                        contactEmail: c.email || "",
-                      }));
+                {savedCustomers.length > 0 && (
+                  <Select
+                    label="Reuse Saved Customer (Optional)"
+                    value={b2bCustomerId}
+                    onChange={(e) => {
+                      const cid = e.target.value;
+                      setB2bCustomerId(cid);
+                      const c = savedCustomers.find((x) => x._id === cid);
+                      if (c) {
+                        setBookingForm((p) => ({
+                          ...p,
+                          contactName: c.fullName || "",
+                          contactPhone: c.phone || "",
+                          contactEmail: c.email || "",
+                        }));
+                      }
+                    }}
+                  >
+                    <option value="">New / Manual Customer Entry</option>
+                    {savedCustomers.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.fullName} ({c.phone})
+                      </option>
+                    ))}
+                  </Select>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    label="Full Name *"
+                    required
+                    value={bookingForm.contactName}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, contactName: e.target.value }))
                     }
-                  }}
-                >
-                  <option value="">New / Manual Customer Entry</option>
-                  {savedCustomers.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.fullName} ({c.phone})
-                    </option>
-                  ))}
-                </Select>
-              )}
+                  />
+                  <Input
+                    label="Phone Number *"
+                    required
+                    value={bookingForm.contactPhone}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, contactPhone: e.target.value }))
+                    }
+                  />
+                </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
                 <Input
-                  label="Full Name *"
-                  required
-                  value={bookingForm.contactName}
+                  label="Email Address"
+                  type="email"
+                  value={bookingForm.contactEmail}
                   onChange={(e) =>
-                    setBookingForm((p) => ({ ...p, contactName: e.target.value }))
+                    setBookingForm((p) => ({ ...p, contactEmail: e.target.value }))
                   }
                 />
+
                 <Input
-                  label="Phone Number *"
-                  required
-                  value={bookingForm.contactPhone}
+                  label="Special Requests (Optional)"
+                  placeholder="Pickup time, dietary notes, senior citizen assistance..."
+                  value={bookingForm.specialRequests}
                   onChange={(e) =>
-                    setBookingForm((p) => ({ ...p, contactPhone: e.target.value }))
+                    setBookingForm((p) => ({ ...p, specialRequests: e.target.value }))
                   }
                 />
-              </div>
 
-              <Input
-                label="Email Address"
-                type="email"
-                value={bookingForm.contactEmail}
-                onChange={(e) =>
-                  setBookingForm((p) => ({ ...p, contactEmail: e.target.value }))
-                }
-              />
-
-              <Input
-                label="Special Requests (Optional)"
-                placeholder="Pickup time, dietary notes, senior citizen assistance..."
-                value={bookingForm.specialRequests}
-                onChange={(e) =>
-                  setBookingForm((p) => ({ ...p, specialRequests: e.target.value }))
-                }
-              />
-
-              {isB2B ? (
                 <div className="space-y-2 pt-1">
                   <Input
                     label="Customer Selling Price (₹, optional)"
@@ -604,7 +615,7 @@ export default function TourBookPage() {
                     onChange={(e) => setCustomerSellingPrice(e.target.value)}
                   />
                   {b2bQuote && (
-                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800">
+                    <div className="flex items-center justify-between rounded-xl bg-[#FDFBF9] border border-[#6B1D2F]/20 p-3 text-xs font-bold text-[#6B1D2F]">
                       <span className="flex items-center gap-1.5">
                         <Wallet className="h-4 w-4" /> Instant B2B Wallet Commission
                       </span>
@@ -612,8 +623,18 @@ export default function TourBookPage() {
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="flex gap-2 pt-1">
+              </div>
+            ) : (
+              <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <Input
+                  label="Special Requests (Optional)"
+                  placeholder="Pickup time, dietary notes, senior citizen assistance..."
+                  value={bookingForm.specialRequests}
+                  onChange={(e) =>
+                    setBookingForm((p) => ({ ...p, specialRequests: e.target.value }))
+                  }
+                />
+                <div className="flex gap-2">
                   <Input
                     placeholder="Promo / Coupon code"
                     value={couponCode}
@@ -623,8 +644,8 @@ export default function TourBookPage() {
                     Apply
                   </Button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
@@ -632,8 +653,8 @@ export default function TourBookPage() {
             </div>
 
             {/* Sticky Bottom Bar */}
-            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-5 py-3.5 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
-              <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-5 py-3.5 shadow-[0_-6px_24px_rgba(15,23,42,0.06)] backdrop-blur-md">
+              <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
                 <div>
                   <p className="font-display text-lg font-black text-slate-900">
                     {formatCurrency(
@@ -650,9 +671,13 @@ export default function TourBookPage() {
                       : "Final payable amount"}
                   </p>
                 </div>
-                <Button type="submit" disabled={submitting} className="rounded-full px-7 py-3">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-full bg-[#6B1D2F] px-7 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#541524] active:scale-[0.98] disabled:opacity-50"
+                >
                   {submitting ? "Booking..." : isB2B ? "Pay & Confirm" : "Proceed to Payment"}
-                </Button>
+                </button>
               </div>
             </div>
           </form>

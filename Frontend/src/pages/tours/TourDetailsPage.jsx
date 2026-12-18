@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
+  ArrowLeft,
   Building2,
   Car,
   Check,
-  ChevronLeft,
   Clock,
   Compass,
   MapPin,
   Share2,
+  SlidersHorizontal,
   Star,
   Users,
   Wallet,
@@ -22,7 +23,6 @@ import Seo from "../../components/common/Seo";
 import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import PageContainer from "../../components/layout/PageContainer";
 import { PublicReviewsSection } from "../../components/reviews/PublicReviewsSection";
-import TourCustomizationPanel from "../../components/tours/TourCustomizationPanel";
 import TourItineraryAccordion from "../../components/tours/TourItineraryAccordion";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -445,7 +445,7 @@ export default function TourDetailsPage() {
         canonicalPath={`/tours/${tour.slug || tour.id}`}
       />
 
-      <div className="min-h-screen bg-slate-50 pb-28 sm:py-6">
+      <div className="min-h-screen bg-[#FDFBF9] pb-28 sm:py-6">
         <div className="mx-auto max-w-4xl">
           {/* Top Hero Image (Edge-to-Edge on Mobile, Rounded on Desktop) */}
           <div className="relative h-[310px] w-full overflow-hidden bg-slate-900 sm:h-[400px] sm:rounded-3xl">
@@ -472,7 +472,7 @@ export default function TourDetailsPage() {
                 aria-label="Back"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-md backdrop-blur-xs transition hover:bg-white"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ArrowLeft className="h-4 w-4" />
               </button>
 
               <button
@@ -510,20 +510,20 @@ export default function TourDetailsPage() {
           </div>
 
           {/* Overlapping Rounded-Top White Content Sheet */}
-          <div className="relative z-10 -mt-7 rounded-t-[28px] bg-white px-5 pb-8 pt-6 shadow-sm sm:mt-4 sm:rounded-3xl sm:border sm:border-slate-200/80 sm:p-7">
+          <div className="relative z-10 -mt-7 rounded-t-[28px] bg-[#FDFBF9] px-5 pb-8 pt-6 shadow-sm sm:mt-4 sm:rounded-3xl sm:border sm:border-[#E5D8D5] sm:bg-white sm:p-7">
             {/* Title & Price Row */}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h1 className="font-display text-xl font-black tracking-tight text-slate-900 sm:text-2xl">
+                <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-2xl">
                   {tour.title}
                 </h1>
-                <p className="mt-1 flex items-center gap-1 text-xs font-medium text-slate-500 sm:text-sm">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0B2559]" />
+                <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-slate-600 sm:text-sm">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#6B1D2F]" />
                   {tour.destination}
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-display text-xl font-black text-slate-900">
+                <p className="font-display text-lg font-bold text-[#6B1D2F] sm:text-xl">
                   {formatCurrency(perPersonPrice)}
                 </p>
                 <p className="text-[11px] font-semibold text-slate-500">/person</p>
@@ -559,8 +559,8 @@ export default function TourDetailsPage() {
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`relative h-18 overflow-hidden rounded-2xl border-2 transition sm:h-24 ${
-                    activeImageIdx === idx ? "border-[#0B2559]" : "border-transparent"
+                  className={`relative h-18 overflow-hidden rounded-xl border-2 transition sm:h-24 ${
+                    activeImageIdx === idx ? "border-[#6B1D2F]" : "border-transparent"
                   }`}
                 >
                   <img src={imgUrl} alt="" className="h-full w-full object-cover" />
@@ -573,9 +573,8 @@ export default function TourDetailsPage() {
               ))}
             </div>
 
-            {/* Tour Details Section (adapted from Property details) */}
             {/* Quick Navigation Pills (Visible Above the Fold on Mobile & Desktop) */}
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               {tour.itinerary?.length > 0 && (
                 <button
                   type="button"
@@ -584,9 +583,9 @@ export default function TourDetailsPage() {
                       .getElementById("day-wise-itinerary")
                       ?.scrollIntoView({ behavior: "smooth", block: "start" })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0B2559] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-900"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#E5D8D5] bg-white px-4 py-2.5 text-xs font-bold text-[#6B1D2F] shadow-2xs transition hover:bg-[#F8F4F1] sm:w-auto"
                 >
-                  <Clock className="h-3.5 w-3.5" />
+                  <Clock className="h-3.5 w-3.5 text-[#6B1D2F]" />
                   Check Day-Wise Plan ({tour.itinerary.length} Days)
                 </button>
               )}
@@ -596,39 +595,39 @@ export default function TourDetailsPage() {
                   onClick={() =>
                     navigate(`/tours/${tour.slug || tour.id}/book${isB2B ? "?source=b2b" : ""}`)
                   }
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#E5D8D5] bg-white px-4 py-2.5 text-xs font-bold text-[#2F684E] shadow-2xs transition hover:bg-[#F4F9F6] sm:w-auto"
                 >
-                  <Compass className="h-3.5 w-3.5" />
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#2F684E]" />
                   Customize &amp; Add-ons
                 </button>
               )}
             </div>
 
             <div className="mt-5">
-              <h2 className="font-display text-base font-extrabold text-slate-900">
+              <h2 className="font-display text-base font-bold text-slate-900">
                 Tour details
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                  <Clock className="h-3.5 w-3.5 text-[#0B2559]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <Clock className="h-3.5 w-3.5 text-[#6B1D2F]" />
                   {tour.durationDays}D / {tour.durationNights}N
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                  <Users className="h-3.5 w-3.5 text-[#0B2559]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <Users className="h-3.5 w-3.5 text-[#6B1D2F]" />
                   {adultsNum}+ guests
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                  <Building2 className="h-3.5 w-3.5 text-[#0B2559]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <Building2 className="h-3.5 w-3.5 text-[#6B1D2F]" />
                   {tour.linkedHotels?.length > 0
                     ? `${tour.linkedHotels.length} hotel stay(s)`
                     : "Hotel stay included"}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                  <Car className="h-3.5 w-3.5 text-[#0B2559]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <Car className="h-3.5 w-3.5 text-[#6B1D2F]" />
                   AC Transport
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                  <Compass className="h-3.5 w-3.5 text-[#0B2559]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  <Compass className="h-3.5 w-3.5 text-[#6B1D2F]" />
                   {tour.category}
                 </span>
               </div>
@@ -651,52 +650,6 @@ export default function TourDetailsPage() {
             <div id="day-wise-itinerary" className="scroll-mt-4">
               <TourItineraryAccordion itinerary={tour.itinerary} />
             </div>
-
-            {/* Dynamic Tour Customization & Live Pricing */}
-            {!isFixture && (
-              <div id="customize-tour" className="scroll-mt-4">
-                <TourCustomizationPanel
-                customization={customization}
-                adults={Number(bookingForm.adults || 1)}
-                childrenCount={Number(bookingForm.children || 0)}
-                infants={Number(bookingForm.infants || 0)}
-                onChangeTravellers={(field, val) =>
-                  setBookingForm((prev) => ({ ...prev, [field]: String(val) }))
-                }
-                selectedAccId={selectedAccId}
-                onSelectAcc={(acc) => {
-                  setSelectedAccId(acc._id);
-                  setSelectedRoomId(acc.rooms?.[0]?._id || "");
-                }}
-                selectedRoomId={selectedRoomId}
-                onSelectRoom={(rid) => setSelectedRoomId(rid)}
-                selectedAddonsMap={selectedAddonsMap}
-                onToggleAddon={(addon) =>
-                  setSelectedAddonsMap((prev) => {
-                    const current = prev[addon._id] || 0;
-                    if (current > 0) {
-                      const next = { ...prev };
-                      delete next[addon._id];
-                      return next;
-                    }
-                    return { ...prev, [addon._id]: 1 };
-                  })
-                }
-                onChangeAddonQty={(addon, nextQty) =>
-                  setSelectedAddonsMap((prev) => {
-                    if (nextQty <= 0) {
-                      const next = { ...prev };
-                      delete next[addon._id];
-                      return next;
-                    }
-                    return { ...prev, [addon._id]: nextQty };
-                  })
-                }
-                estimate={estimate}
-                estimating={estimating}
-              />
-              </div>
-            )}
 
             {/* Inclusions */}
             {tour.inclusions?.length > 0 && (
@@ -742,7 +695,7 @@ export default function TourDetailsPage() {
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
                       <div
-                        className="h-full rounded-full bg-slate-900"
+                        className="h-full rounded-full bg-[#6B1D2F]"
                         style={{ width: `${(metric.score / 5) * 100}%` }}
                       />
                     </div>
@@ -763,10 +716,10 @@ export default function TourDetailsPage() {
         </div>
 
         {/* Sticky Bottom Price & Book Now Bar (matching reference UI) */}
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-5 py-3.5 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E5D8D5] bg-white/95 px-5 py-3.5 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
             <div>
-              <p className="font-display text-lg font-black text-slate-900">
+              <p className="font-display text-lg font-bold text-slate-900">
                 {formatCurrency(estimatedTotal)}{" "}
                 <span className="text-xs font-semibold text-slate-500">total</span>
               </p>
@@ -784,7 +737,7 @@ export default function TourDetailsPage() {
               onClick={() =>
                 navigate(`/tours/${tour.slug || tour.id}/book${isB2B ? "?source=b2b" : ""}`)
               }
-              className="rounded-full bg-slate-950 px-7 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#0B2559] active:scale-[0.98]"
+              className="rounded-full bg-[#6B1D2F] px-7 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#561625] active:scale-[0.98]"
             >
               Book now
             </button>

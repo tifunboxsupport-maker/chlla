@@ -336,6 +336,7 @@ export const getPublicTourCustomization = async (tourId) => {
           additionalPrice: Number(opt.additionalPrice ?? acc.defaultPrice ?? 0),
           pricingUnit: opt.pricingUnit || acc.pricingUnit || "PER_BOOKING",
           isDefault: Boolean(opt.isDefault),
+          defaultRoomCategoryId: opt.defaultRoomCategoryId || null,
           notes: opt.notes || "",
           rooms,
         };

@@ -13,6 +13,7 @@ import AdminTourAddonsTab from "../../components/admin/AdminTourAddonsTab";
 import AdminSightseeingTab from "../../components/admin/AdminSightseeingTab";
 import AdminStayCategoriesTab from "../../components/admin/AdminStayCategoriesTab";
 import AdminTourItineraryBuilder from "../../components/admin/AdminTourItineraryBuilder";
+import AdminTourCustomizationEditor from "../../components/admin/AdminTourCustomizationEditor";
 import { extractApiError, formatCurrency, formatDateTime } from "../../utils/formatters";
 
 const STATUS_TONE = {
@@ -68,6 +69,9 @@ export default function AdminToursPage() {
     exclusionsText: "",
     itineraryText: "",
     itineraryDays: [],
+    accommodationOptions: [],
+    linkedHotelIds: [],
+    addonOverridesMap: {},
     imageUrl: "",
     galleryUrlsText: "",
     approvalStatus: "APPROVED",
@@ -204,14 +208,49 @@ export default function AdminToursPage() {
           commissionType: tourFormModal.b2bCommissionType || "PERCENTAGE",
           commissionValue: Number(tourFormModal.b2bCommissionValue || 0),
         },
+        accommodationOptions: tourFormModal.accommodationOptions || [],
+        ...(Array.isArray(tourFormModal.linkedHotelIds) && tourFormModal.linkedHotelIds.length > 0
+          ? {
+              linkedHotels: tourFormModal.linkedHotelIds.map((hid) => ({
+                hotelId: hid,
+                startDay: 1,
+                endDay: Number(tourFormModal.durationDays) || 1,
+                nights: Math.max(1, Number(tourFormModal.durationNights) || 1),
+              })),
+            }
+          : {}),
       };
 
+      let savedTour;
       if (tourFormModal.editingId) {
-        await adminService.updateTour(tourFormModal.editingId, payload);
+        savedTour = await adminService.updateTour(tourFormModal.editingId, payload);
         showToast("Tour package updated successfully", "success");
       } else {
-        await adminService.createTour(payload);
+        savedTour = await adminService.createTour(payload);
         showToast("Tour package created successfully", "success");
+      }
+
+      const savedTourId = savedTour?._id || tourFormModal.editingId;
+      const addonEntries = Object.entries(tourFormModal.addonOverridesMap || {});
+      if (savedTourId && addonEntries.length > 0) {
+        await Promise.all(
+          addonEntries.map(async ([addonId, cfg]) => {
+            const addonObj = cfg._addon;
+            if (!addonObj) return;
+            const nextOverrides = (addonObj.tourOverrides || []).filter(
+              (ov) => String(ov.tourPackageId) !== String(savedTourId)
+            );
+            nextOverrides.push({
+              tourPackageId: savedTourId,
+              price: cfg.price === "" ? null : Number(cfg.price),
+              maxQuantity: cfg.maxQuantity === "" ? null : Number(cfg.maxQuantity),
+              isEnabled: Boolean(cfg.enabled),
+            });
+            await adminService.updateTourAddon(addonId, {
+              tourOverrides: nextOverrides,
+            });
+          })
+        ).catch(() => {});
       }
       setTourFormModal(EMPTY_TOUR_FORM);
       loadData();
@@ -304,6 +343,19 @@ export default function AdminToursPage() {
       isFeatured: Boolean(tour.isFeatured),
       b2bCommissionType: tour.b2bCommissionConfig?.commissionType || "PERCENTAGE",
       b2bCommissionValue: String(tour.b2bCommissionConfig?.commissionValue ?? 10),
+      accommodationOptions: (tour.accommodationOptions || []).map((o) => ({
+        accommodationCategoryId: o.accommodationCategoryId?._id || o.accommodationCategoryId,
+        roomCategoryIds: (o.roomCategoryIds || []).map((r) => r._id || r),
+        defaultRoomCategoryId: o.defaultRoomCategoryId?._id || o.defaultRoomCategoryId || null,
+        additionalPrice: Number(o.additionalPrice || 0),
+        pricingUnit: o.pricingUnit || "PER_ROOM",
+        isDefault: Boolean(o.isDefault),
+        isEnabled: o.isEnabled !== false,
+      })),
+      linkedHotelIds: (tour.linkedHotels || [])
+        .map((lh) => lh.hotelId?._id || lh.hotelId)
+        .filter(Boolean),
+      addonOverridesMap: {},
     });
   };
 
@@ -942,6 +994,7 @@ export default function AdminToursPage() {
         isOpen={tourFormModal.open}
         onClose={() => setTourFormModal(EMPTY_TOUR_FORM)}
         title={tourFormModal.editingId ? "Edit Tour Package" : "Create New Tour Package"}
+        maxWidthClass="max-w-3xl"
       >
         <form onSubmit={handleTourFormSubmit} className="max-h-[75vh] space-y-3 overflow-y-auto pr-1">
           <Input
@@ -1088,6 +1141,21 @@ export default function AdminToursPage() {
           <AdminTourItineraryBuilder
             days={tourFormModal.itineraryDays || []}
             onChange={(days) => setTourFormModal((p) => ({ ...p, itineraryDays: days }))}
+          />
+          <AdminTourCustomizationEditor
+            editingTourId={tourFormModal.editingId}
+            accommodationOptions={tourFormModal.accommodationOptions || []}
+            onChangeAccommodationOptions={(opts) =>
+              setTourFormModal((p) => ({ ...p, accommodationOptions: opts }))
+            }
+            linkedHotelIds={tourFormModal.linkedHotelIds || []}
+            onChangeLinkedHotelIds={(ids) =>
+              setTourFormModal((p) => ({ ...p, linkedHotelIds: ids }))
+            }
+            addonOverridesMap={tourFormModal.addonOverridesMap || {}}
+            onChangeAddonOverridesMap={(map) =>
+              setTourFormModal((p) => ({ ...p, addonOverridesMap: map }))
+            }
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>

@@ -202,6 +202,11 @@ const tourPackageSchema = new mongoose.Schema(
               ref: "RoomCategory",
             },
           ],
+          defaultRoomCategoryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "RoomCategory",
+            default: null,
+          },
           additionalPrice: { type: Number, min: 0, default: 0 },
           pricingUnit: {
             type: String,

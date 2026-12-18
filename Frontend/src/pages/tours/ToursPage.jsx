@@ -50,7 +50,12 @@ export default function ToursPage() {
               category: t.classification || "DOMESTIC",
               durationDays: t.durationDays,
               durationNights: t.durationNights,
-              startingPrice: t.startingPrice || t.basePrice || 0,
+              startingPrice:
+                Number(t.startingPrice) ||
+                Number(t.basePrice) ||
+                Number(t.pricing?.basePrice) ||
+                Number(t.pricePerPerson) ||
+                0,
               overview: t.shortDescription || t.description || "",
               image:
                 t.images?.[0]?.url ||
@@ -102,26 +107,27 @@ export default function ToursPage() {
         canonicalPath="/tours"
       />
 
-      <PageContainer className="py-5 sm:py-8">
+      <div className="min-h-screen bg-[#FDFBF9]">
+      <PageContainer className="py-5 pb-24 sm:py-8">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Tour Packages
             </h1>
             <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
               Private cab &amp; hotel packages across Kashi, Ayodhya &amp; beyond
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-[#EEF2FA] px-3 py-1 text-xs font-bold text-[#00349A]">
+          <span className="shrink-0 rounded-full border border-[#E5D8D5] bg-white px-3 py-1 text-xs font-bold text-[#6B1D2F] shadow-2xs">
             {loading ? "..." : `${filtered.length} ${usingFixtures ? "Preview" : "Live"}`}
           </span>
         </div>
 
         {/* Compact App Search Bar + Filter Toggle */}
         <div className="mb-3 flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-[#F4F6FC] px-3.5 py-2.5 focus-within:border-[#00349A] focus-within:bg-white">
-            <Search className="h-4 w-4 shrink-0 text-[#00349A]" />
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#E5D8D5] bg-white px-4 py-2.5 shadow-2xs focus-within:border-[#6B1D2F]">
+            <Search className="h-4 w-4 shrink-0 text-[#6B1D2F]" />
             <input
               type="text"
               placeholder="Search Varanasi, Ayodhya, Bodh Gaya..."
@@ -143,16 +149,16 @@ export default function ToursPage() {
           <button
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
-            className={`relative flex shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition ${
+            className={`relative flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-xs font-bold shadow-2xs transition ${
               filtersOpen || activeFilterCount > 0
-                ? "border-[#00349A] bg-[#EEF2FA] text-[#00349A]"
-                : "border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50"
+                ? "border-[#6B1D2F] bg-[#FDF1F1] text-[#6B1D2F]"
+                : "border-[#E5D8D5] bg-white text-[#6B1D2F] hover:bg-[#F8F4F1]"
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
             <span className="hidden sm:inline">Filters</span>
             {activeFilterCount > 0 && (
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#00349A] text-[10px] text-white">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#6B1D2F] text-[10px] text-white">
                 {activeFilterCount}
               </span>
             )}
@@ -171,10 +177,10 @@ export default function ToursPage() {
                 key={dest}
                 type="button"
                 onClick={() => setSearch(dest === "All" ? "" : dest)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                   isSelected
-                    ? "bg-[#00349A] text-white shadow-xs"
-                    : "bg-[#F1F4FA] text-slate-700 hover:bg-slate-200/70"
+                    ? "bg-[#6B1D2F] text-white shadow-xs"
+                    : "border border-[#E5D8D5] bg-white text-slate-700 hover:bg-[#F8F4F1]"
                 }`}
               >
                 {dest}
@@ -185,7 +191,7 @@ export default function ToursPage() {
 
         {/* Expandable Filters Drawer */}
         {filtersOpen && (
-          <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="mb-5 rounded-2xl border border-[#E5D8D5] bg-white p-4 shadow-2xs">
             <div className="grid gap-3 sm:grid-cols-3">
               <Select
                 label="Category"
@@ -221,7 +227,7 @@ export default function ToursPage() {
                     setMaxDays("");
                     setMaxBudget("");
                   }}
-                  className="text-xs font-semibold text-[#00349A] hover:underline"
+                  className="text-xs font-semibold text-[#6B1D2F] hover:underline"
                 >
                   Clear filters
                 </button>
@@ -248,9 +254,9 @@ export default function ToursPage() {
             {filtered.map((t) => (
               <div
                 key={t.id}
-                className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm transition hover:shadow-md"
+                className="group flex flex-col overflow-hidden rounded-3xl border border-[#E5D8D5] bg-white shadow-2xs transition hover:shadow-md"
               >
-                <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+                <div className="relative h-48 w-full overflow-hidden bg-[#F8F4F1]">
                   <img
                     src={t.image}
                     alt={t.title}
@@ -262,29 +268,29 @@ export default function ToursPage() {
                       <Clock className="h-3 w-3" />
                       {t.durationDays}D / {t.durationNights}N
                     </span>
-                    <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#00349A] shadow-xs">
+                    <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#6B1D2F] shadow-xs">
                       {t.category}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex flex-1 flex-col p-4 sm:p-5">
-                  <p className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
+                  <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B1D2F]">
                     <MapPin className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{t.destination}</span>
                   </p>
-                  <h2 className="mt-1 text-base font-extrabold leading-snug text-slate-900 sm:text-lg">
+                  <h2 className="font-display mt-1 text-base font-bold leading-snug text-slate-900 sm:text-lg">
                     {t.title}
                   </h2>
                   <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-slate-600">
                     {t.overview}
                   </p>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E5D8D5]/70 pt-3">
                     <div>
                       <p className="text-[11px] font-medium text-slate-500">
                         Starting from
                       </p>
-                      <p className="text-lg font-extrabold text-slate-900">
+                      <p className="font-display text-lg font-bold text-slate-900">
                         {t.startingPrice > 0
                           ? formatCurrency(t.startingPrice)
                           : "Request Quote"}
@@ -293,7 +299,7 @@ export default function ToursPage() {
                     <Link to={`/tours/${t.slug || t.id}`}>
                       <Button
                         size="sm"
-                        className="rounded-xl border-0 bg-[#00349A] px-4 py-2 text-xs font-bold text-white hover:bg-[#00287A]"
+                        className="rounded-full border-0 bg-[#6B1D2F] px-5 py-2 text-xs font-bold text-white hover:bg-[#561625]"
                       >
                         View &amp; Book
                       </Button>
@@ -305,6 +311,7 @@ export default function ToursPage() {
           </div>
         )}
       </PageContainer>
+      </div>
     </>
   );
 }

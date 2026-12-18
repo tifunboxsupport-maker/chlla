@@ -79,43 +79,42 @@ export default function TourCustomizationPanel({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="font-display text-base font-extrabold text-slate-900">
-          Customize your tour
-        </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Choose a category below to customize stay, rooms, and add-on services.
-        </p>
-      </div>
-
-      {/* 1. Travellers (Always Visible) */}
-      <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-        <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-slate-800">
-          <Users className="h-4 w-4 text-emerald-600" /> Travellers
-        </p>
-        <div className="grid grid-cols-3 gap-2">
+      {/* 1. Travellers */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+            <Users className="h-4 w-4 text-[#6B1D2F]" /> Travellers
+          </p>
+          <span className="rounded-full border border-slate-200 bg-[#FDFBF9] px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+            {Number(adults) + Number(childrenCount) + Number(infants)} Guests
+          </span>
+        </div>
+        <div className="divide-y divide-slate-100">
           {[
-            { key: "adults", label: "Adults (12+)", val: adults, min: 1 },
-            { key: "children", label: "Children", val: childrenCount, min: 0 },
-            { key: "infants", label: "Infants", val: infants, min: 0 },
+            { key: "adults", label: "Adults", sub: "Age 12+ • Full fare", val: adults, min: 1 },
+            { key: "children", label: "Children", sub: "Age 2–11 • 70% fare", val: childrenCount, min: 0 },
+            { key: "infants", label: "Infants", sub: "Under 2 • Complimentary", val: infants, min: 0 },
           ].map((t) => (
-            <div key={t.key} className="rounded-xl border border-slate-200 bg-white p-2 text-center">
-              <p className="text-[11px] font-semibold text-slate-600">{t.label}</p>
-              <div className="mt-1.5 flex items-center justify-center gap-2">
+            <div key={t.key} className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1">
+              <div>
+                <p className="text-xs font-bold text-slate-900">{t.label}</p>
+                <p className="text-[11px] text-slate-500">{t.sub}</p>
+              </div>
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => onChangeTravellers(t.key, Math.max(t.min, Number(t.val) - 1))}
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-[#6B1D2F] transition hover:bg-slate-50"
                 >
-                  <Minus className="h-3 w-3" />
+                  <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="w-5 text-xs font-extrabold text-slate-900">{t.val}</span>
+                <span className="w-5 text-center text-xs font-extrabold text-slate-900">{t.val}</span>
                 <button
                   type="button"
                   onClick={() => onChangeTravellers(t.key, Number(t.val) + 1)}
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-[#6B1D2F] transition hover:bg-slate-50"
                 >
-                  <Plus className="h-3 w-3" />
+                  <Plus className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -123,19 +122,28 @@ export default function TourCustomizationPanel({
         </div>
       </div>
 
-      {/* 2. Stay & Room Category (Collapsible Category Card) */}
+      <div>
+        <h2 className="font-display text-base font-extrabold text-slate-900">
+          Customize your tour
+        </h2>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Select stay tier, room type, and optional add-ons for your group.
+        </p>
+      </div>
+
+      {/* 2. Stay & Room Category */}
       {accommodationOptions.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
           <button
             type="button"
-            onClick={() => toggleSection("stay")}
-            className="flex w-full items-center justify-between gap-3 bg-slate-50/80 px-4 py-3 text-left"
+            onClick={() => toggleSection("stay", true)}
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
           >
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
-                <Building2 className="h-4 w-4 text-emerald-600" /> Stay &amp; Room Category
+              <p className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                <Building2 className="h-4 w-4 text-[#6B1D2F]" /> Stay &amp; Room Category
               </p>
-              <p className="mt-0.5 truncate text-[11px] text-slate-500">
+              <p className="mt-0.5 truncate pl-6 text-[11px] text-slate-500">
                 {activeAcc?.name || "Select stay"}
                 {activeRoom ? ` • ${activeRoom.name}` : ""}
               </p>
@@ -150,10 +158,10 @@ export default function TourCustomizationPanel({
           {openSections.stay && (
             <div className="space-y-4 p-3.5">
               <div>
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                  1. Choose Stay Tier
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Stay Tier
                 </p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="space-y-2">
                   {accommodationOptions.map((acc) => {
                     const selected = acc._id === (selectedAccId || activeAcc?._id);
                     return (
@@ -161,31 +169,42 @@ export default function TourCustomizationPanel({
                         key={acc._id}
                         type="button"
                         onClick={() => onSelectAcc(acc)}
-                        className={`flex items-center justify-between rounded-xl border p-2.5 text-left transition ${selected
-                          ? "border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                          }`}
+                        className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                          selected
+                            ? "border-[#6B1D2F] bg-[#FDFBF9] ring-1 ring-[#6B1D2F]"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        }`}
                       >
-                        <span className="flex items-center gap-1.5 truncate pr-2 text-xs font-bold text-slate-900">
-                          {selected && (
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                              <Check className="h-2.5 w-2.5" />
-                            </span>
-                          )}
-                          <span className="truncate">{acc.name}</span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block text-xs font-extrabold text-emerald-700">
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <span
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                              selected ? "border-[#6B1D2F]" : "border-slate-300"
+                            }`}
+                          >
+                            {selected && (
+                              <span className="h-2 w-2 rounded-full bg-[#6B1D2F]" />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-900">{acc.name}</p>
+                            {acc.description && (
+                              <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500">
+                                {acc.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <span
+                            className={`whitespace-nowrap text-xs font-extrabold ${
+                              acc.additionalPrice > 0 ? "text-[#6B1D2F]" : "text-emerald-700"
+                            }`}
+                          >
                             {acc.additionalPrice > 0
-                              ? `+${formatCurrency(acc.additionalPrice)}`
+                              ? `+${formatCurrency(acc.additionalPrice)}/${acc.pricingUnit?.replace("PER_", "").toLowerCase()}`
                               : "Included"}
                           </span>
-                          {acc.additionalPrice > 0 && (
-                            <span className="block text-[10px] text-slate-500">
-                              {UNIT_LABEL[acc.pricingUnit] || ""}
-                            </span>
-                          )}
-                        </span>
+                        </div>
                       </button>
                     );
                   })}
@@ -194,10 +213,10 @@ export default function TourCustomizationPanel({
 
               {availableRooms.length > 0 && (
                 <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                    <BedDouble className="h-3.5 w-3.5 text-emerald-600" /> 2. Choose Room Type
+                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <BedDouble className="h-3.5 w-3.5 text-[#6B1D2F]" /> Room Type
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                     {availableRooms.map((room) => {
                       const selected = room._id === (selectedRoomId || availableRooms[0]?._id);
                       return (
@@ -205,20 +224,22 @@ export default function TourCustomizationPanel({
                           key={room._id}
                           type="button"
                           onClick={() => onSelectRoom(room._id)}
-                          className={`rounded-xl border px-3 py-1.5 text-left text-xs transition ${selected
-                            ? "border-emerald-600 bg-emerald-600 text-white"
-                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                            }`}
+                          className={`rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                            selected
+                              ? "border-[#6B1D2F] bg-[#6B1D2F] text-white"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
                         >
-                          <span className="font-bold">{room.name}</span>
-                          <span
-                            className={`ml-1.5 text-[11px] ${selected ? "text-emerald-100" : "text-emerald-700"
-                              }`}
+                          <p className="truncate font-bold">{room.name}</p>
+                          <p
+                            className={`mt-0.5 text-[10px] font-semibold ${
+                              selected ? "text-rose-100" : "text-[#6B1D2F]"
+                            }`}
                           >
                             {room.additionalPrice > 0
                               ? `+${formatCurrency(room.additionalPrice)}`
-                              : "Base"}
-                          </span>
+                              : "Included"}
+                          </p>
                         </button>
                       );
                     })}
@@ -230,202 +251,187 @@ export default function TourCustomizationPanel({
         </div>
       )}
 
-      {/* 3. Optional Add-on Categories (Expanded by default so + Add buttons are immediately visible) */}
+      {/* 3. Optional Add-on Categories */}
       {groupedAddons.map((group) => {
-          const Icon = getCategoryIcon(group.name);
-          const isOpen = openSections[group._id] !== false;
-          const selectedCount = group.items.filter(
-            (i) => (selectedAddonsMap[i._id] || 0) > 0
-          ).length;
+        const Icon = getCategoryIcon(group.name);
+        const isOpen = Boolean(openSections[group._id]);
+        const selectedItems = group.items.filter(
+          (i) => (selectedAddonsMap[i._id] || 0) > 0
+        );
+        const subtitle =
+          selectedItems.length > 0
+            ? selectedItems.map((i) => i.displayName || i.name).join(" • ")
+            : group.description || "Tap to add optional upgrades";
 
-          return (
-            <div
-              key={group._id}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+        return (
+          <div
+            key={group._id}
+            className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+          >
+            <button
+              type="button"
+              onClick={() => toggleSection(group._id, false)}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
             >
-              <button
-                type="button"
-                onClick={() => toggleSection(group._id, true)}
-                className="flex w-full items-center justify-between gap-3 bg-slate-50/80 px-4 py-3 text-left"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4 shrink-0 text-emerald-600" />
-                    <span className="truncate text-xs font-extrabold text-slate-900">
-                      {group.name}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 text-[#6B1D2F]" />
+                  <span className="truncate text-xs font-extrabold text-slate-900">
+                    {group.name}
+                  </span>
+                  {selectedItems.length > 0 && (
+                    <span className="rounded-full bg-[#6B1D2F] px-2 py-0.5 text-[10px] font-bold text-white">
+                      {selectedItems.length}
                     </span>
-                    {selectedCount > 0 && (
-                      <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                        {selectedCount} selected
-                      </span>
-                    )}
-                  </div>
-                  {group.description && (
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                      {group.description}
-                    </p>
                   )}
                 </div>
-                {isOpen ? (
-                  <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
-                )}
-              </button>
-
-              {isOpen && (
-                <div className="space-y-2 p-3.5">
-                  {group.items.map((addon) => {
-                    const qty = selectedAddonsMap[addon._id] || 0;
-                    const isSelected = qty > 0;
-                    return (
-                      <div
-                        key={addon._id}
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5 transition ${isSelected
-                          ? "border-emerald-300 bg-emerald-50/50"
-                          : "border-slate-100 bg-slate-50/50"
-                          }`}
-                      >
-                        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5">
-                          <span
-                            onClick={(e) => {
-                              e.preventDefault();
-                              onToggleAddon(addon);
-                            }}
-                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isSelected
-                              ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-slate-300 bg-white"
-                              }`}
-                          >
-                            {isSelected && <Check className="h-3 w-3" />}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900">
-                              {addon.displayName || addon.name}
-                            </p>
-                            {addon.description && (
-                              <p className="text-[11px] text-slate-500">{addon.description}</p>
-                            )}
-                          </div>
-                        </label>
-
-                        <div className="flex shrink-0 items-center gap-2.5">
-                          <div className="text-right">
-                            <p className="text-xs font-extrabold text-emerald-700">
-                              +{formatCurrency(addon.price)}
-                            </p>
-                            <p className="text-[10px] text-slate-500">
-                              {UNIT_LABEL[addon.pricingUnit] || ""}
-                            </p>
-                          </div>
-
-                          {!isSelected ? (
-                            <button
-                              type="button"
-                              onClick={() => onToggleAddon(addon)}
-                              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
-                            >
-                              <Plus className="h-3.5 w-3.5" /> Add
-                            </button>
-                          ) : addon.allowQuantity ? (
-                            <div className="flex items-center gap-1.5 rounded-full border border-emerald-500 bg-white px-2 py-1">
-                              <button
-                                type="button"
-                                onClick={() => onChangeAddonQty(addon, qty - 1)}
-                                className="p-0.5 text-emerald-700 hover:text-emerald-900"
-                              >
-                                <Minus className="h-3 w-3" />
-                              </button>
-                              <span className="w-4 text-center text-xs font-bold text-slate-900">
-                                {qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onChangeAddonQty(
-                                    addon,
-                                    Math.min(addon.maxQuantity || 10, qty + 1)
-                                  )
-                                }
-                                className="p-0.5 text-emerald-700 hover:text-emerald-900"
-                              >
-                                <Plus className="h-3 w-3" />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => onToggleAddon(addon)}
-                              className="inline-flex items-center gap-1 rounded-full border border-emerald-600 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
-                            >
-                              <Check className="h-3.5 w-3.5" /> Added
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <p className="mt-0.5 truncate pl-6 text-[11px] text-slate-500">
+                  {subtitle}
+                </p>
+              </div>
+              {isOpen ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
               )}
-            </div>
-          );
-        })}
+            </button>
+
+            {isOpen && (
+              <div className="divide-y divide-slate-100">
+                {group.items.map((addon) => {
+                  const qty = selectedAddonsMap[addon._id] || 0;
+                  const isSelected = qty > 0;
+                  return (
+                    <div
+                      key={addon._id}
+                      className={`flex items-center justify-between gap-3 px-4 py-3 transition ${
+                        isSelected ? "bg-[#FDFBF9]" : "bg-white"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-slate-900">
+                          {addon.displayName || addon.name}
+                        </p>
+                        {addon.description && (
+                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500">
+                            {addon.description}
+                          </p>
+                        )}
+                        <p className="mt-1 text-[11px] font-extrabold text-[#6B1D2F]">
+                          +{formatCurrency(addon.price)}{" "}
+                          <span className="font-medium text-slate-400">
+                            {UNIT_LABEL[addon.pricingUnit] || ""}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="shrink-0">
+                        {!isSelected ? (
+                          <button
+                            type="button"
+                            onClick={() => onToggleAddon(addon)}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#6B1D2F] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#541524] active:scale-95"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Add
+                          </button>
+                        ) : addon.allowQuantity ? (
+                          <div className="flex items-center gap-1.5 rounded-full border border-[#6B1D2F] bg-white px-2 py-1 shadow-xs">
+                            <button
+                              type="button"
+                              onClick={() => onChangeAddonQty(addon, qty - 1)}
+                              className="p-0.5 text-[#6B1D2F] hover:text-[#541524]"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="w-4 text-center text-xs font-extrabold text-slate-900">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChangeAddonQty(
+                                  addon,
+                                  Math.min(addon.maxQuantity || 10, qty + 1)
+                                )
+                              }
+                              className="p-0.5 text-[#6B1D2F] hover:text-[#541524]"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onToggleAddon(addon)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#6B1D2F] bg-[#FDFBF9] px-3 py-1.5 text-xs font-bold text-[#6B1D2F] transition hover:bg-rose-50"
+                          >
+                            <Check className="h-3.5 w-3.5" /> Added
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       {/* 4. Real-time Backend-Validated Price Breakdown */}
       {estimate?.breakdown && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs">
+        <div className="rounded-2xl border border-[#6B1D2F]/20 bg-white p-4 text-xs shadow-xs">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-bold text-slate-900">Live Price Breakdown</span>
+            <span className="font-extrabold text-slate-900">Live Price Breakdown</span>
             {estimating && (
-              <span className="text-[11px] font-medium text-emerald-700">Updating...</span>
+              <span className="text-[11px] font-medium text-[#6B1D2F]">Updating...</span>
             )}
           </div>
           <div className="space-y-1.5 text-slate-700">
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span>
                 Base Tour Price ({adults}A{childrenCount > 0 ? `, ${childrenCount}C` : ""})
               </span>
-              <span className="font-semibold">
+              <span className="shrink-0 font-semibold">
                 {formatCurrency(estimate.breakdown.basePrice)}
               </span>
             </div>
 
             {estimate.selectedAccommodationDetail && (
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>
-                  Stay:{" "}
-                  {estimate.selectedAccommodationDetail.accommodationCategoryName || "Standard"}
+                  Stay: {estimate.selectedAccommodationDetail.accommodationCategoryName || "Standard"}
                   {estimate.selectedAccommodationDetail.roomCategoryName
                     ? ` (${estimate.selectedAccommodationDetail.roomCategoryName})`
                     : ""}
                 </span>
-                <span className="font-semibold text-emerald-700">
+                <span className="shrink-0 font-semibold text-[#6B1D2F]">
                   +{formatCurrency(estimate.breakdown.accommodationCharge || 0)}
                 </span>
               </div>
             )}
 
             {(estimate.selectedAddonsDetails || []).map((ad) => (
-              <div key={ad.addonId} className="flex justify-between">
+              <div key={ad.addonId} className="flex justify-between gap-2">
                 <span>
                   {ad.name} {ad.quantity > 1 ? `× ${ad.quantity}` : ""}
                 </span>
-                <span className="font-semibold text-emerald-700">
+                <span className="shrink-0 font-semibold text-[#6B1D2F]">
                   +{formatCurrency(ad.totalCost)}
                 </span>
               </div>
             ))}
 
             {estimate.breakdown.taxes > 0 && (
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span>Taxes ({estimate.breakdown.gstPercentage || 0}% GST)</span>
-                <span className="font-semibold">
+                <span className="shrink-0 font-semibold">
                   {formatCurrency(estimate.breakdown.taxes)}
                 </span>
               </div>
             )}
 
-            <div className="flex justify-between border-t border-emerald-200 pt-2 text-sm font-black text-slate-900">
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-slate-900">
               <span>Final Total Price</span>
               <span>{formatCurrency(estimate.breakdown.finalEstimatedAmount)}</span>
             </div>

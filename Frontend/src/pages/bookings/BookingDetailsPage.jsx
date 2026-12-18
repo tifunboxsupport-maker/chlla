@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { BedDouble, Clock, CreditCard, FileText, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, BedDouble, Clock, CreditCard, FileText, Info, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
@@ -33,6 +33,7 @@ function loadRazorpayScript() {
 
 export default function BookingDetailsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const toast = useToast();
 
   const [booking, setBooking] = useState(null);
@@ -112,7 +113,7 @@ export default function BookingDetailsPage() {
           contact: booking.contactDetails?.phone,
         },
         theme: {
-          color: "#0B2559",
+          color: "#6B1D2F",
         },
         handler: async (response) => {
           try {
@@ -237,62 +238,83 @@ export default function BookingDetailsPage() {
         title={`Booking ${booking.bookingReference}`}
         canonicalPath={`/account/bookings/${id}`}
       />
-      <div className="mx-auto max-w-2xl space-y-4 pb-24">
+      <div className="min-h-screen bg-[#FDFBF9] pb-28">
         {/* Top Bar */}
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-            Booking Summary
-          </span>
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                const inv = await bookingService.getBookingInvoice(id);
-                setInvoiceData(inv);
-                setInvoiceModalOpen(true);
-              } catch (err) {
-                toast.error(extractApiError(err, "Unable to load invoice"));
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
-          >
-            <FileText className="h-3.5 w-3.5" /> View Invoice
-          </button>
+        <div className="sticky top-0 z-20 border-b border-[#E5D8D5]/70 bg-[#FDFBF9]/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => navigate("/account/bookings")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5D8D5] bg-white text-slate-800 shadow-2xs transition hover:bg-[#F8F4F1]"
+                aria-label="Back to My Bookings"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#6B1D2F]/80">
+                  My Bookings
+                </p>
+                <h1 className="font-display truncate text-base font-bold text-slate-900">
+                  Booking Summary
+                </h1>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const inv = await bookingService.getBookingInvoice(id);
+                  setInvoiceData(inv);
+                  setInvoiceModalOpen(true);
+                } catch (err) {
+                  toast.error(extractApiError(err, "Unable to load invoice"));
+                }
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3.5 py-1.5 text-xs font-bold text-[#6B1D2F] shadow-2xs transition hover:bg-[#F8F4F1]"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#6B1D2F]" /> View Invoice
+            </button>
+          </div>
         </div>
 
+        <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
         {/* Hero Booking Card */}
-        <Card className="space-y-4 rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+        <Card className="space-y-4 rounded-2xl border border-[#E5D8D5] bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-xs font-bold text-slate-500">
               {booking.bookingReference}
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
                 booking.paymentStatus === "PAID"
-                  ? "bg-emerald-100 text-emerald-800"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                   : booking.bookingStatus === "CANCELLED"
-                  ? "bg-rose-100 text-rose-800"
-                  : "bg-amber-100 text-amber-800"
+                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                  : "border-[#F3C6C6] bg-[#FDF1F1] text-[#8B1E2E]"
               }`}
             >
               <Clock className="h-3 w-3" />
-              {booking.bookingStatus.replaceAll("_", " ")}
+              {booking.bookingStatus
+                .toLowerCase()
+                .replaceAll("_", " ")
+                .replace(/\b\w/g, (c) => c.toUpperCase())}
             </span>
           </div>
 
           <div>
-            <h1 className="font-display text-2xl font-black leading-tight text-slate-900">
+            <h2 className="font-display text-2xl font-bold leading-tight text-slate-900">
               {booking.bookingCategory === "TOUR_PACKAGE"
                 ? booking.tourSnapshot?.name || "Tour Package Booking"
                 : booking.vehicleSnapshot?.vehicleName || "Vehicle Booking"}
-            </h1>
-            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            </h2>
+            <p className="mt-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6B1D2F]/80">
               {(booking.serviceType || booking.bookingType || "").replaceAll("_", " ")} •{" "}
               {(booking.operatingMode || "GUIDED_TOUR").replaceAll("_", " ")}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 divide-x divide-slate-200/80 rounded-2xl bg-slate-50/90 p-3.5">
+          <div className="grid grid-cols-2 divide-x divide-[#E5D8D5] rounded-xl bg-[#F8F4F1] p-3.5">
             <div className="pr-3">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Pickup
@@ -318,84 +340,30 @@ export default function BookingDetailsPage() {
           </div>
 
           {canPay && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2.5">
-              <div>
-                <p className="text-xs font-extrabold text-amber-950">
-                  {nextPendingTerm
-                    ? booking.paymentStatus === "PARTIALLY_PAID"
-                      ? `Next Due: ${nextPendingTerm.label}`
-                      : "Pay 1st Term to confirm your booking"
-                    : "Complete payment to confirm your booking"}
-                </p>
-                <p className="mt-0.5 text-[11px] text-amber-800">
-                  {nextPendingTerm
-                    ? `${nextPendingTerm.stageNote} • Remaining balance: ${formatCurrency(remainingPayable, booking.currency)}`
-                    : `Pay ${formatCurrency(remainingPayable, booking.currency)} via Razorpay (UPI, Cards, Netbanking)`}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {nextPendingTerm ? (
-                  <>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        handlePayNow({ installmentTermNumber: nextPendingTerm.termNumber })
-                      }
-                      disabled={paying}
-                      className="flex-1 rounded-full"
-                    >
-                      <CreditCard className="h-3.5 w-3.5" />
-                      {paying
-                        ? "Processing..."
-                        : `Pay Term ${nextPendingTerm.termNumber} (${formatCurrency(nextPendingTerm.amount, booking.currency)})`}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handlePayNow({ payFullRemaining: true })}
-                      disabled={paying}
-                      className="rounded-full bg-white"
-                    >
-                      Pay Full ({formatCurrency(remainingPayable, booking.currency)})
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={() => handlePayNow({ payFullRemaining: true })}
-                    disabled={paying}
-                    className="w-full rounded-full sm:w-auto"
-                  >
-                    {hasFailedAttempt ? (
-                      <RefreshCw className="h-3.5 w-3.5" />
-                    ) : (
-                      <CreditCard className="h-3.5 w-3.5" />
-                    )}
-                    {paying
-                      ? "Processing..."
-                      : hasFailedAttempt
-                      ? "Retry Payment"
-                      : "Pay Now & Confirm"}
-                  </Button>
-                )}
-              </div>
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#E5D8D5] bg-[#FBF7F5] p-3.5">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+              <p className="text-xs leading-relaxed text-slate-700">
+                {nextPendingTerm
+                  ? `Complete Term ${nextPendingTerm.termNumber} (${formatCurrency(nextPendingTerm.amount, booking.currency)}) payment below to confirm your seats and hotel allocation.`
+                  : "Complete payment below to confirm your seats and hotel allocation."}
+              </p>
             </div>
           )}
         </Card>
 
         {/* 3-Term Payment Schedule Card */}
         {isInstallmentPlan && (
-          <Card className="space-y-3 rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+          <Card className="space-y-3 rounded-2xl border border-[#E5D8D5] bg-white p-5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-extrabold text-slate-900">
+              <h2 className="font-display text-base font-bold text-slate-900">
                 3-Term Payment Schedule
               </h2>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+              <span className="rounded-full border border-[#F3C6C6] bg-[#FDF1F1] px-2.5 py-0.5 text-[11px] font-bold text-[#6B1D2F]">
                 Pending: {formatCurrency(remainingPayable, booking.currency)}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-xs">
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8F4F1] p-3 text-xs">
               <div>
                 <p className="text-slate-500">Paid So Far</p>
                 <p className="font-extrabold text-emerald-700">
@@ -420,8 +388,8 @@ export default function BookingDetailsPage() {
                       inst.status === "PAID"
                         ? "border-emerald-200 bg-emerald-50/40"
                         : isNext
-                        ? "border-amber-300 bg-amber-50/50"
-                        : "border-slate-200 bg-white"
+                        ? "border-[#6B1D2F]/35 bg-[#FDFBF9]"
+                        : "border-[#E5D8D5] bg-white"
                     }`}
                   >
                     <div className="min-w-0">
@@ -437,7 +405,7 @@ export default function BookingDetailsPage() {
                           inst.status === "PAID"
                             ? "bg-emerald-100 text-emerald-800"
                             : isNext
-                            ? "bg-amber-200 text-amber-900"
+                            ? "bg-[#6B1D2F] text-white"
                             : "bg-slate-100 text-slate-600"
                         }`}
                       >
@@ -452,14 +420,14 @@ export default function BookingDetailsPage() {
         )}
 
         {/* Tour & Accommodation / Trip Details Card */}
-        <Card className="space-y-4 rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+        <Card className="space-y-4 rounded-2xl border border-[#E5D8D5] bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-slate-900">
+            <h2 className="font-display text-base font-bold text-slate-900">
               {booking.bookingCategory === "TOUR_PACKAGE"
-                ? "Tour & Accommodation Details"
+                ? "Tour & Accommodation"
                 : "Trip Details"}
             </h2>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+            <span className="rounded-full border border-[#E5D8D5] bg-[#FBF7F5] px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
               {booking.passengerCount} Passengers
             </span>
           </div>
@@ -467,10 +435,10 @@ export default function BookingDetailsPage() {
           {booking.bookingCategory === "TOUR_PACKAGE" && booking.accommodationAllocation ? (
             <div className="space-y-3 text-xs">
               <div className="flex items-start gap-2.5">
-                <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#6B1D2F]" />
                 <div>
-                  <p className="font-semibold text-slate-500">Travellers</p>
-                  <p className="font-bold text-slate-900">
+                  <p className="text-slate-500">Travellers</p>
+                  <p className="font-extrabold text-slate-900">
                     {booking.travellers?.adults || 1} Adults, {booking.travellers?.children || 0} Children,{" "}
                     {booking.travellers?.infants || 0} Infants
                   </p>
@@ -478,14 +446,14 @@ export default function BookingDetailsPage() {
               </div>
 
               <div className="flex items-start gap-2.5">
-                <BedDouble className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                <BedDouble className="mt-0.5 h-4 w-4 shrink-0 text-[#6B1D2F]" />
                 <div>
-                  <p className="font-semibold text-slate-500">
+                  <p className="text-slate-500">
                     {booking.tourOptions?.selectedAccommodationDetail
                       ? "Stay & Room"
                       : "Room Sharing"}
                   </p>
-                  <p className="font-bold text-slate-900">
+                  <p className="font-extrabold text-slate-900">
                     {booking.tourOptions?.selectedAccommodationDetail ? (
                       <>
                         {booking.tourOptions.selectedAccommodationDetail.accommodationCategoryName}
@@ -519,10 +487,10 @@ export default function BookingDetailsPage() {
         </Card>
 
         {/* Fare Summary Card */}
-        <Card className="space-y-3 rounded-2xl border border-slate-200/80 p-5 text-sm shadow-xs">
+        <Card className="space-y-3.5 rounded-2xl border border-[#E5D8D5] bg-white p-5 text-sm shadow-2xs">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-extrabold text-slate-900">Fare Summary</h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+            <h2 className="font-display text-base font-bold text-slate-900">Fare Summary</h2>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#D4E2D9] bg-[#F4F9F6] px-2.5 py-1 text-[11px] font-bold text-[#2F684E]">
               <ShieldCheck className="h-3.5 w-3.5" /> Razorpay Secure
             </span>
           </div>
@@ -547,7 +515,7 @@ export default function BookingDetailsPage() {
                         ? ` (${booking.tourOptions.selectedAccommodationDetail.roomCategoryName})`
                         : ""}
                     </span>
-                    <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">
+                    <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">
                       +{formatCurrency(
                         booking.tourOptions.selectedAccommodationDetail.totalCost || 0,
                         booking.currency
@@ -560,7 +528,7 @@ export default function BookingDetailsPage() {
                     <span className="text-slate-600">
                       {ad.name} {ad.quantity > 1 ? `× ${ad.quantity}` : ""}
                     </span>
-                    <span className="shrink-0 whitespace-nowrap font-bold text-emerald-700">
+                    <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">
                       +{formatCurrency(ad.totalCost || 0, booking.currency)}
                     </span>
                   </div>
@@ -600,7 +568,7 @@ export default function BookingDetailsPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+          <div className="flex items-center justify-between border-t border-[#E5D8D5] pt-3.5">
             <div>
               <p className="text-sm font-extrabold text-slate-900">Total Payable</p>
               <p className="text-[11px] text-slate-500">Includes all add-ons &amp; taxes</p>
@@ -611,9 +579,10 @@ export default function BookingDetailsPage() {
           </div>
 
           {canPay && (
-            <div className="pt-2 space-y-2">
-              <Button
-                className="w-full rounded-full py-3 text-sm font-bold"
+            <div className="pt-1 space-y-2">
+              <button
+                type="button"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#6B1D2F] py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#561625] disabled:opacity-60"
                 onClick={() =>
                   handlePayNow(
                     nextPendingTerm
@@ -631,23 +600,22 @@ export default function BookingDetailsPage() {
                 {paying
                   ? "Processing Payment..."
                   : nextPendingTerm
-                  ? `Pay Term ${nextPendingTerm.termNumber} (${formatCurrency(nextPendingTerm.amount, booking.currency)})`
+                  ? `Pay ${formatCurrency(nextPendingTerm.amount, booking.currency)} (Term ${nextPendingTerm.termNumber}) & Confirm`
                   : hasFailedAttempt
-                  ? "Retry Payment with Razorpay"
-                  : "Pay Now with Razorpay"}
-              </Button>
+                  ? `Retry Payment (${formatCurrency(remainingPayable, booking.currency)})`
+                  : `Pay ${formatCurrency(remainingPayable, booking.currency)} & Confirm`}
+              </button>
               {nextPendingTerm && (
-                <Button
-                  variant="outline"
-                  className="w-full rounded-full py-2.5 text-xs font-bold"
+                <button
+                  type="button"
+                  className="w-full rounded-full border border-[#6B1D2F]/30 bg-white py-2.5 text-xs font-bold text-[#6B1D2F] transition hover:bg-[#FDFBF9] disabled:opacity-60"
                   onClick={() => handlePayNow({ payFullRemaining: true })}
                   disabled={paying}
                 >
                   Pay Full Remaining Balance ({formatCurrency(remainingPayable, booking.currency)})
-                </Button>
+                </button>
               )}
-              <p className="mt-2.5 flex items-center justify-center gap-1 text-center text-[11px] text-slate-500">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <p className="pt-1 text-center text-[11px] text-slate-500">
                 Cards, UPI, Netbanking &amp; Wallets via Razorpay Checkout
               </p>
             </div>
@@ -658,7 +626,7 @@ export default function BookingDetailsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full rounded-full"
+                className="w-full rounded-full border-[#6B1D2F]/30 text-[#6B1D2F]"
                 onClick={() => setRefundModalOpen(true)}
               >
                 Request Refund
@@ -680,7 +648,7 @@ export default function BookingDetailsPage() {
                   .catch(() => setCancelEstimate(null))
                   .finally(() => setEstimateLoading(false));
               }}
-              className="rounded-full border border-rose-300 bg-white px-6 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+              className="rounded-full border border-[#D9828B] bg-white px-7 py-2 text-xs font-bold text-[#B91C1C] transition hover:bg-rose-50"
             >
               Cancel Booking
             </button>
@@ -688,15 +656,15 @@ export default function BookingDetailsPage() {
         )}
 
         {payments.length > 0 && (
-          <Card className="rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-            <h2 className="text-sm font-extrabold text-slate-900">
+          <Card className="rounded-2xl border border-[#E5D8D5] bg-white p-5 shadow-2xs">
+            <h2 className="font-display text-base font-bold text-slate-900">
               Payment Transactions
             </h2>
               <div className="mt-3 space-y-2">
                 {payments.map((p) => (
                   <div
                     key={p._id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-4 py-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5D8D5] px-4 py-3 text-xs"
                   >
                     <div>
                       <span className="font-mono font-bold text-slate-900">
@@ -730,13 +698,13 @@ export default function BookingDetailsPage() {
           )}
 
           {Array.isArray(booking.timeline) && booking.timeline.length > 0 && (
-            <Card className="rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-              <h2 className="text-sm font-extrabold text-slate-900">Booking Timeline</h2>
+            <Card className="rounded-2xl border border-[#E5D8D5] bg-white p-5 shadow-2xs">
+              <h2 className="font-display text-base font-bold text-slate-900">Booking Timeline</h2>
               <div className="mt-3 space-y-2">
                 {booking.timeline.map((ev, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8F4F1] px-3.5 py-2 text-xs"
                   >
                     <div>
                       <span className="font-semibold text-slate-800">{ev.eventType.replaceAll("_", " ")}</span>
@@ -749,6 +717,7 @@ export default function BookingDetailsPage() {
               </div>
             </Card>
           )}
+        </div>
       </div>
 
       <Modal

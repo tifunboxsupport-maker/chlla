@@ -1,6 +1,12 @@
 import { X } from "lucide-react";
 
-export default function Modal({ isOpen, onClose, title, children }) {
+export default function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  maxWidthClass = "max-w-lg",
+}) {
   if (!isOpen) return null;
 
   return (
@@ -9,7 +15,7 @@ export default function Modal({ isOpen, onClose, title, children }) {
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className={`w-full ${maxWidthClass} rounded-2xl border border-slate-200 bg-white p-6 shadow-xl`}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-bold text-slate-900">{title}</h3>
           <button

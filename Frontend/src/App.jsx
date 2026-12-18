@@ -82,9 +82,17 @@ export default function App() {
   useEffect(() => {
     const fadeTimer = setTimeout(() => setFadingSplash(true), 700);
     const hideTimer = setTimeout(() => setShowSplash(false), 1000);
+    // Preload primary bottom-nav routes for instant transitions
+    const preloadTimer = setTimeout(() => {
+      import("./pages/vehicles/VehicleSearchPage");
+      import("./pages/tours/ToursPage");
+      import("./pages/tours/TourDetailsPage");
+      import("./pages/profile/CustomerProfilePage");
+    }, 300);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
+      clearTimeout(preloadTimer);
     };
   }, []);
 
