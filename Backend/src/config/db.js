@@ -25,6 +25,8 @@ const registerConnectionListeners = () => {
 };
 
 export const connectDB = async () => {
+  mongoose.set("strictQuery", true);
+
   const currentState = mongoose.connection.readyState;
 
   if (currentState === 1 || currentState === 2) {

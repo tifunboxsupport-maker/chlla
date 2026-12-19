@@ -346,22 +346,33 @@ export const verifyPayment = async (
     throw new ApiError(409, "Booking is already paid");
   }
 
-  payment.gatewayPaymentId = razorpay_payment_id;
-  payment.paymentStatus = "CAPTURED";
-  payment.paidAt = new Date();
-  await payment.save();
+  const updatedPayment = await Payment.findOneAndUpdate(
+    { _id: payment._id, paymentStatus: { $ne: "CAPTURED" } },
+    {
+      $set: {
+        gatewayPaymentId: razorpay_payment_id,
+        paymentStatus: "CAPTURED",
+        paidAt: new Date(),
+      },
+    },
+    { new: true }
+  );
 
-  await confirmBookingAndAvailability(booking, actorUser.id, payment);
+  if (!updatedPayment) {
+    return { payment, booking, alreadyVerified: true };
+  }
+
+  await confirmBookingAndAvailability(booking, actorUser.id, updatedPayment);
 
   await ActivityLog.create({
     actorUserId: actorUser.id,
     action: "PAYMENT_VERIFIED_AND_CAPTURED",
     entityType: "Payment",
-    entityId: payment._id.toString(),
+    entityId: updatedPayment._id.toString(),
     changes: {
-      transactionRef: payment.transactionRef,
+      transactionRef: updatedPayment.transactionRef,
       gatewayPaymentId: razorpay_payment_id,
-      amount: payment.amount,
+      amount: updatedPayment.amount,
     },
   });
 
@@ -370,10 +381,10 @@ export const verifyPayment = async (
     event: "BOOKING_CONFIRMED",
     title: "Payment Verified & Booking Confirmed",
     message: `Payment received for booking ${booking.bookingReference}.`,
-    metadata: { bookingId: booking._id.toString(), transactionRef: payment.transactionRef },
+    metadata: { bookingId: booking._id.toString(), transactionRef: updatedPayment.transactionRef },
   });
 
-  return { payment, booking, alreadyVerified: false };
+  return { payment: updatedPayment, booking, alreadyVerified: false };
 };
 
 export const reportPaymentFailure = async (
@@ -465,17 +476,22 @@ export const handleRazorpayWebhook = async ({
       }
     );
   } else if (eventType === "payment.captured" && entity.order_id) {
-    const payment = await Payment.findOne({ gatewayOrderId: entity.order_id });
-    if (payment && payment.paymentStatus !== "CAPTURED") {
-      payment.paymentStatus = "CAPTURED";
-      payment.gatewayPaymentId = entity.id || payment.gatewayPaymentId;
-      payment.paymentMethod = entity.method || payment.paymentMethod;
-      payment.paidAt = new Date();
-      await payment.save();
-
-      const booking = await Booking.findById(payment.bookingId).select("+statusHistory");
+    const capturedPayment = await Payment.findOneAndUpdate(
+      { gatewayOrderId: entity.order_id, paymentStatus: { $ne: "CAPTURED" } },
+      {
+        $set: {
+          paymentStatus: "CAPTURED",
+          gatewayPaymentId: entity.id || null,
+          paymentMethod: entity.method || "",
+          paidAt: new Date(),
+        },
+      },
+      { new: true }
+    );
+    if (capturedPayment) {
+      const booking = await Booking.findById(capturedPayment.bookingId).select("+statusHistory");
       if (booking && booking.paymentStatus !== "PAID") {
-        await confirmBookingAndAvailability(booking, payment.customerId);
+        await confirmBookingAndAvailability(booking, capturedPayment.customerId, capturedPayment);
       }
     }
   } else if (eventType === "payment.failed" && entity.order_id) {
@@ -842,7 +858,7 @@ export const listCustomerPayments = async (
   { page = 1, limit = 20, status }
 ) => {
   const filter = { customerId };
-  if (status) filter.status = status;
+  if (status) filter.paymentStatus = status;
 
   const parsedPage = Math.max(1, Number(page) || 1);
   const parsedLimit = Math.min(50, Math.max(1, Number(limit) || 20));

@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from "../../components/common/StateViews";
 import PageContainer from "../../components/layout/PageContainer";
 import { BUSINESS_INFO } from "../../constants/business";
 import cmsService from "../../services/cms.service";
+import { getDestinationImage } from "../../utils/destinationImages";
 import { extractApiError, formatCurrency } from "../../utils/formatters";
 
 export default function DestinationDetailsPage() {
@@ -43,6 +44,7 @@ export default function DestinationDetailsPage() {
   }
 
   const { destination, relatedTours = [] } = data;
+  const destImage = getDestinationImage(destination);
 
   return (
     <>
@@ -57,13 +59,14 @@ export default function DestinationDetailsPage() {
           destination.description
         }
         canonicalPath={`/destinations/${destination.slug}`}
-        ogImage={destination.mainImage || undefined}
+        ogImage={destImage || undefined}
       />
 
-      <PageContainer className="py-10">
+      <div className="min-h-screen bg-[#FDFBF9]">
+      <PageContainer className="py-8 pb-24 sm:py-10">
         <Link
           to="/destinations"
-          className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-teal-700 hover:text-teal-800"
+          className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#6B1D2F] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Destinations
@@ -71,22 +74,22 @@ export default function DestinationDetailsPage() {
 
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
-            {destination.mainImage && (
+            {destImage && (
               <img
-                src={destination.mainImage}
+                src={destImage}
                 alt={`${destination.name} sightseeing and tour destination`}
-                className="h-72 w-full rounded-2xl object-cover sm:h-88"
+                className="h-72 w-full rounded-2xl border border-[#E5D8D5] object-cover shadow-2xs sm:h-88"
               />
             )}
 
-            <Card className="p-6">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-700">
+            <Card className="rounded-2xl border-[#E5D8D5] bg-white p-6 shadow-2xs">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6B1D2F]">
                 <MapPin className="h-4 w-4" />
                 {destination.state
                   ? `${destination.state}, ${destination.country}`
                   : destination.country}
               </div>
-              <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
+              <h1 className="font-display mt-2 text-3xl font-bold text-slate-900">
                 {destination.name} Travel &amp; Transport Guide
               </h1>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
@@ -96,21 +99,21 @@ export default function DestinationDetailsPage() {
               {(destination.bestTimeToVisit || destination.recommendedDuration) && (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {destination.bestTimeToVisit && (
-                    <div className="rounded-xl bg-slate-50 p-3 text-sm">
-                      <span className="text-xs font-semibold uppercase text-slate-500">
+                    <div className="rounded-xl border border-[#E5D8D5]/70 bg-[#F8F4F1] p-3.5 text-sm">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B1D2F]/80">
                         Best Time to Visit
                       </span>
-                      <p className="mt-0.5 font-semibold text-slate-900">
+                      <p className="mt-0.5 font-bold text-slate-900">
                         {destination.bestTimeToVisit}
                       </p>
                     </div>
                   )}
                   {destination.recommendedDuration && (
-                    <div className="rounded-xl bg-slate-50 p-3 text-sm">
-                      <span className="text-xs font-semibold uppercase text-slate-500">
+                    <div className="rounded-xl border border-[#E5D8D5]/70 bg-[#F8F4F1] p-3.5 text-sm">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B1D2F]/80">
                         Recommended Duration
                       </span>
-                      <p className="mt-0.5 font-semibold text-slate-900">
+                      <p className="mt-0.5 font-bold text-slate-900">
                         {destination.recommendedDuration}
                       </p>
                     </div>
@@ -120,13 +123,17 @@ export default function DestinationDetailsPage() {
             </Card>
 
             {destination.popularAttractions?.length > 0 && (
-              <Card className="p-6">
-                <h2 className="text-lg font-bold text-slate-900">
+              <Card className="rounded-2xl border-[#E5D8D5] bg-white p-6 shadow-2xs">
+                <h2 className="font-display text-lg font-bold text-slate-900">
                   Key Attractions in {destination.name}
                 </h2>
-                <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+                <ul className="mt-3 grid gap-2.5 text-sm text-slate-700 sm:grid-cols-2">
                   {destination.popularAttractions.map((attr) => (
-                    <li key={attr} className="rounded-xl bg-slate-50 px-3 py-2 font-medium">
+                    <li
+                      key={attr}
+                      className="flex items-center gap-2 rounded-xl border border-[#E5D8D5]/70 bg-[#FBF7F5] px-3.5 py-2.5 font-semibold text-slate-800"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#6B1D2F]" />
                       {attr}
                     </li>
                   ))}
@@ -135,31 +142,31 @@ export default function DestinationDetailsPage() {
             )}
 
             {destination.localTravelInfo && (
-              <Card className="p-6">
-                <h2 className="text-lg font-bold text-slate-900">
+              <Card className="rounded-2xl border-[#E5D8D5] bg-white p-6 shadow-2xs">
+                <h2 className="font-display text-lg font-bold text-slate-900">
                   Local Transport &amp; Taxi Information
                 </h2>
-                <p className="mt-2 text-sm text-slate-700">{destination.localTravelInfo}</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">{destination.localTravelInfo}</p>
               </Card>
             )}
 
             {relatedTours.length > 0 && (
-              <Card className="p-6">
-                <h2 className="text-lg font-bold text-slate-900">
+              <Card className="rounded-2xl border-[#E5D8D5] bg-white p-6 shadow-2xs">
+                <h2 className="font-display text-lg font-bold text-slate-900">
                   Related Tour Packages
                 </h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {relatedTours.map((t) => (
-                    <Link key={t._id} to={`/tours/${t._id}`}>
-                      <div className="rounded-xl border border-slate-200 p-4 hover:border-teal-300">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-700">
+                    <Link key={t._id} to={`/tours/${t.slug || t._id}`}>
+                      <div className="rounded-xl border border-[#E5D8D5] bg-[#FDFBF9] p-4 transition hover:border-[#6B1D2F]">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6B1D2F]">
                           <Compass className="h-3.5 w-3.5" />
                           {t.durationDays}D / {t.durationNights}N
                         </div>
-                        <p className="mt-1 font-bold text-slate-900">{t.title}</p>
-                        {t.basePricePerPerson > 0 && (
-                          <p className="mt-1 text-xs font-semibold text-slate-600">
-                            From {formatCurrency(t.basePricePerPerson)}
+                        <p className="font-display mt-1 font-bold text-slate-900">{t.name || t.title}</p>
+                        {(t.startingPrice > 0 || t.basePricePerPerson > 0) && (
+                          <p className="mt-1 text-xs font-bold text-[#6B1D2F]">
+                            From {formatCurrency(t.startingPrice || t.basePricePerPerson)}
                           </p>
                         )}
                       </div>
@@ -171,8 +178,8 @@ export default function DestinationDetailsPage() {
           </div>
 
           <div className="lg:col-span-4">
-            <Card className="sticky top-24 space-y-4 p-6">
-              <h2 className="text-lg font-bold text-slate-900">
+            <Card className="sticky top-24 space-y-4 rounded-2xl border-[#E5D8D5] bg-white p-6 shadow-2xs">
+              <h2 className="font-display text-lg font-bold text-slate-900">
                 Book {destination.name} Taxi or Tour
               </h2>
               <p className="text-sm text-slate-600">
@@ -181,7 +188,7 @@ export default function DestinationDetailsPage() {
               <a
                 href={BUSINESS_INFO.phoneHref}
                 onClick={() => cmsService.trackEvent("PHONE_CLICK", `/destinations/${slug}`, "dest_call")}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white hover:bg-teal-500"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#6B1D2F] px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#561625]"
               >
                 <Phone className="h-4 w-4" />
                 Call {BUSINESS_INFO.phoneDisplay}
@@ -191,13 +198,16 @@ export default function DestinationDetailsPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => cmsService.trackEvent("WHATSAPP_CLICK", `/destinations/${slug}`, "dest_whatsapp")}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-500"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0D4A3E] px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#09382F]"
               >
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp Enquiry
               </a>
               <Link to="/contact-us" className="block">
-                <Button variant="outline" className="w-full">
+                <Button
+                  variant="outline"
+                  className="w-full rounded-full border-[#E5D8D5] bg-white text-slate-800 hover:bg-[#F8F4F1]"
+                >
                   Send Website Enquiry
                 </Button>
               </Link>
@@ -205,6 +215,7 @@ export default function DestinationDetailsPage() {
           </div>
         </div>
       </PageContainer>
+      </div>
     </>
   );
 }

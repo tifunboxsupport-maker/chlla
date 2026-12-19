@@ -100,5 +100,6 @@ const paymentSchema = new mongoose.Schema(
 
 paymentSchema.index({ bookingId: 1, paymentStatus: 1 });
 paymentSchema.index({ paymentStatus: 1, createdAt: -1 });
+paymentSchema.index({ customerId: 1, createdAt: -1 });
 
 export const Payment = mongoose.model("Payment", paymentSchema);

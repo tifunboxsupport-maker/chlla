@@ -45,6 +45,7 @@ paymentRouter.post(
 
 paymentRouter.post(
   "/failure",
+  paymentRateLimiter,
   validate(reportFailureSchema),
   paymentController.reportFailure
 );

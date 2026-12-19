@@ -40,19 +40,19 @@ export default function HeroVehicleSearchForm() {
   const showReturnDate = serviceType === "ROUND_TRIP" || serviceType === "MULTI_DAY_RENTAL";
 
   return (
-    <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-xl shadow-slate-200/70 sm:p-6">
+    <div className="rounded-3xl border border-[#E5D8D5] bg-white p-4 shadow-xl shadow-slate-900/10 sm:p-6">
       <form onSubmit={handleSubmit} className="space-y-3.5">
         {/* Mobile Unified Pickup & Drop | Desktop Side-by-Side with Centered Swap */}
-        <div className="relative divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-[#F4F6FC] sm:grid sm:grid-cols-11 sm:items-end sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
+        <div className="relative divide-y divide-[#E5D8D5] rounded-2xl border border-[#E5D8D5] bg-[#F8F4F1] sm:grid sm:grid-cols-11 sm:items-end sm:gap-3 sm:divide-y-0 sm:border-0 sm:bg-transparent">
           <div className="flex items-center gap-3 px-3.5 py-2.5 sm:col-span-5 sm:block sm:p-0">
-            <CircleDot className="h-4 w-4 shrink-0 text-[#0B2559] sm:hidden" />
+            <CircleDot className="h-4 w-4 shrink-0 text-[#6B1D2F] sm:hidden" />
             <div className="min-w-0 flex-1">
               <label className="block text-[11px] font-medium text-slate-500 sm:mb-1 sm:font-bold sm:uppercase sm:tracking-wider">
                 <span className="sm:hidden">Pickup</span>
                 <span className="hidden sm:inline">Pickup Location</span>
               </label>
-              <div className="sm:flex sm:items-center sm:gap-2.5 sm:rounded-xl sm:border sm:border-slate-200 sm:bg-white sm:px-3.5 sm:py-2.5 sm:focus-within:border-[#0B2559]">
-                <CircleDot className="hidden h-4 w-4 shrink-0 text-[#0B2559] sm:block" />
+              <div className="sm:flex sm:h-11 sm:items-center sm:gap-2.5 sm:rounded-xl sm:border sm:border-[#E5D8D5] sm:bg-[#F8F4F1] sm:px-3.5 sm:focus-within:border-[#6B1D2F] sm:focus-within:bg-white">
+                <CircleDot className="hidden h-4 w-4 shrink-0 text-[#6B1D2F] sm:block" />
                 <input
                   type="text"
                   name="pickupCity"
@@ -69,20 +69,20 @@ export default function HeroVehicleSearchForm() {
             type="button"
             onClick={handleSwapCities}
             aria-label="Swap pickup and drop cities"
-            className="absolute right-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B2559] shadow-xs transition hover:bg-slate-50 active:scale-95 sm:static sm:col-span-1 sm:mx-auto sm:mb-1 sm:h-9 sm:w-9 sm:translate-y-0 sm:text-[#0B2559]"
+            className="absolute right-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5D8D5] bg-[#F8F4F1] text-slate-700 shadow-xs transition hover:bg-white active:scale-95 sm:static sm:col-span-1 sm:mx-auto sm:mb-1.5 sm:h-8 sm:w-8 sm:translate-y-0"
           >
             <ArrowUpDown className="h-3.5 w-3.5 sm:rotate-90" />
           </button>
 
           <div className="flex items-center gap-3 px-3.5 py-2.5 sm:col-span-5 sm:block sm:p-0">
-            <MapPin className="h-4 w-4 shrink-0 text-amber-500 sm:hidden" />
+            <MapPin className="h-4 w-4 shrink-0 text-[#B45309] sm:hidden" />
             <div className="min-w-0 flex-1">
               <label className="block text-[11px] font-medium text-slate-500 sm:mb-1 sm:font-bold sm:uppercase sm:tracking-wider">
                 <span className="sm:hidden">Drop</span>
                 <span className="hidden sm:inline">Drop Location</span>
               </label>
-              <div className="sm:flex sm:items-center sm:gap-2.5 sm:rounded-xl sm:border sm:border-slate-200 sm:bg-white sm:px-3.5 sm:py-2.5 sm:focus-within:border-[#0B2559]">
-                <MapPin className="hidden h-4 w-4 shrink-0 text-amber-500 sm:block" />
+              <div className="sm:flex sm:h-11 sm:items-center sm:gap-2.5 sm:rounded-xl sm:border sm:border-[#E5D8D5] sm:bg-[#F8F4F1] sm:px-3.5 sm:focus-within:border-[#6B1D2F] sm:focus-within:bg-white">
+                <MapPin className="hidden h-4 w-4 shrink-0 text-[#B45309] sm:block" />
                 <input
                   type="text"
                   name="dropCity"
@@ -106,7 +106,7 @@ export default function HeroVehicleSearchForm() {
               name="serviceType"
               value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200/80 bg-[#F4F6FC] px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-[#00349A] focus:bg-white focus:outline-none sm:rounded-xl sm:border-slate-200 sm:bg-white sm:focus:border-[#0D5C53]"
+              className="h-11 w-full rounded-2xl border border-[#E5D8D5] bg-[#F8F4F1] px-3 text-sm font-medium text-slate-900 focus:border-[#6B1D2F] focus:bg-white focus:outline-none sm:rounded-xl sm:bg-white"
             >
               {SERVICE_TYPES.map((st) => (
                 <option key={st.value} value={st.value}>
@@ -120,7 +120,7 @@ export default function HeroVehicleSearchForm() {
             <label className="mb-1 block text-xs font-semibold text-slate-700 sm:text-[11px] sm:font-bold sm:uppercase sm:tracking-wider sm:text-slate-500">
               Guests
             </label>
-            <div className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-[#F4F6FC] px-3 py-2.5 focus-within:border-[#00349A] focus-within:bg-white sm:rounded-xl sm:border-slate-200 sm:bg-white sm:focus-within:border-[#0D5C53]">
+            <div className="flex h-11 items-center gap-2 rounded-2xl border border-[#E5D8D5] bg-[#F8F4F1] px-3 focus-within:border-[#6B1D2F] focus-within:bg-white sm:rounded-xl sm:bg-white">
               <Users className="h-4 w-4 shrink-0 text-slate-500" />
               <input
                 type="number"
@@ -143,7 +143,7 @@ export default function HeroVehicleSearchForm() {
               name="pickupDate"
               value={pickupDate}
               onChange={(e) => setPickupDate(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200/80 bg-[#F4F6FC] px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-[#00349A] focus:bg-white focus:outline-none sm:rounded-xl sm:border-slate-200 sm:bg-white sm:focus:border-[#0D5C53]"
+              className="h-11 w-full rounded-2xl border border-[#E5D8D5] bg-[#F8F4F1] px-3 text-sm font-medium text-slate-900 focus:border-[#6B1D2F] focus:bg-white focus:outline-none sm:rounded-xl sm:bg-white"
             />
           </div>
 
@@ -156,14 +156,14 @@ export default function HeroVehicleSearchForm() {
               name="pickupTime"
               value={pickupTime}
               onChange={(e) => setPickupTime(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200/80 bg-[#F4F6FC] px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-[#00349A] focus:bg-white focus:outline-none sm:rounded-xl sm:border-slate-200 sm:bg-white sm:focus:border-[#0D5C53]"
+              className="h-11 w-full rounded-2xl border border-[#E5D8D5] bg-[#F8F4F1] px-3 text-sm font-medium text-slate-900 focus:border-[#6B1D2F] focus:bg-white focus:outline-none sm:rounded-xl sm:bg-white"
             />
           </div>
 
           <div className="col-span-12 pt-1 lg:col-span-2 lg:pt-0">
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0B2559] to-[#163D8C] py-3.5 text-sm font-bold text-white shadow-md shadow-blue-950/20 transition hover:from-[#081B42] hover:to-[#0B2559] sm:rounded-xl sm:py-2.5 sm:shadow-sm"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#6B1D2F] text-sm font-bold text-white shadow-md transition hover:bg-[#561625] sm:shadow-sm"
             >
               <Search className="h-4 w-4" />
               Search Vehicles
@@ -181,12 +181,12 @@ export default function HeroVehicleSearchForm() {
               name="returnDate"
               value={returnDate}
               onChange={(e) => setReturnDate(e.target.value)}
-              className="w-full rounded-2xl border border-slate-200/80 bg-[#F4F6FC] px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-[#0B2559] focus:bg-white focus:outline-none sm:max-w-xs sm:rounded-xl sm:border-slate-200 sm:bg-white"
+              className="w-full rounded-2xl border border-[#E5D8D5] bg-[#F8F4F1] px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-[#6B1D2F] focus:bg-white focus:outline-none sm:max-w-xs sm:rounded-xl sm:bg-white"
             />
           </div>
         )}
 
-        <div className="hidden items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 sm:flex">
+        <div className="hidden items-center justify-between border-t border-[#E5D8D5]/70 pt-3 text-xs text-slate-500 sm:flex">
           <span>
             Instant booking confirmation • Transparent per-km fares • 24/7 Varanasi desk
           </span>

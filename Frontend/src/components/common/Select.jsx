@@ -2,6 +2,7 @@ export default function Select({
   label,
   id,
   error,
+  options,
   children,
   className = "",
   ...props
@@ -24,6 +25,19 @@ export default function Select({
         } ${className}`}
         {...props}
       >
+        {Array.isArray(options)
+          ? options.map((opt) =>
+              typeof opt === "object" && opt !== null ? (
+                <option key={opt.value} value={opt.value} disabled={opt.disabled}>
+                  {opt.label}
+                </option>
+              ) : (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              )
+            )
+          : null}
         {children}
       </select>
       {error && <p className="text-xs text-rose-600">{error}</p>}

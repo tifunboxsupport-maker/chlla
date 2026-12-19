@@ -94,6 +94,8 @@ vehicleAvailabilitySchema.index({
   startAt: 1,
   endAt: 1,
 });
+vehicleAvailabilitySchema.index({ bookingId: 1 });
+vehicleAvailabilitySchema.index({ recordType: 1, status: 1, expiresAt: 1 });
 
 export const VehicleAvailability = mongoose.model(
   "VehicleAvailability",

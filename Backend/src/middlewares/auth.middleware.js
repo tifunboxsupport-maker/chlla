@@ -110,8 +110,7 @@ export const requirePermission = (...requiredPermissions) => {
 
     if (
       req.user.roles.includes("SUPER_ADMIN") ||
-      req.user.roles.includes("ADMIN") ||
-      (req.user.userType === "ADMIN" && req.user.roles.length === 0)
+      req.user.roles.includes("ADMIN")
     ) {
       return next();
     }

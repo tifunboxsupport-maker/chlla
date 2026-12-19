@@ -70,5 +70,7 @@ const refundSchema = new mongoose.Schema(
 );
 
 refundSchema.index({ refundStatus: 1, createdAt: -1 });
+refundSchema.index({ customerId: 1, createdAt: -1 });
+refundSchema.index({ paymentId: 1, refundStatus: 1 });
 
 export const Refund = mongoose.model("Refund", refundSchema);

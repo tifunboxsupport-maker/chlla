@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   authenticate,
+  authorizeUserTypes,
   requirePermission,
 } from "../../middlewares/auth.middleware.js";
 import { validate } from "../../middlewares/validate.js";
@@ -49,7 +50,7 @@ import {
 
 const adminRouter = Router();
 
-adminRouter.use(authenticate);
+adminRouter.use(authenticate, authorizeUserTypes("ADMIN"));
 
 // Admin Users
 adminRouter.get(

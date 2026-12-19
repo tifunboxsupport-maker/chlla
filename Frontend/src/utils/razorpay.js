@@ -53,7 +53,7 @@ export async function openRazorpayCheckout({
         contact: prefill.contact || "",
       },
       theme: {
-        color: "#0B2559",
+        color: "#6B1D2F",
       },
       handler: async (response) => {
         try {

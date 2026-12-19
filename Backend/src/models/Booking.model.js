@@ -380,5 +380,8 @@ bookingSchema.index(
 );
 bookingSchema.index({ createdAt: -1, bookingStatus: 1 });
 bookingSchema.index({ bookingCategory: 1, createdAt: -1 });
+bookingSchema.index({ customerId: 1, createdAt: -1 });
+bookingSchema.index({ b2bAccountId: 1, createdAt: -1 });
+bookingSchema.index({ bookingStatus: 1, holdExpiresAt: 1 });
 
 export const Booking = mongoose.model("Booking", bookingSchema);

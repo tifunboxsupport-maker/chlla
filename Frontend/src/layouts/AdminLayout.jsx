@@ -6,7 +6,6 @@ import {
   BarChart3,
   Bell,
   Briefcase,
-  Building2,
   CalendarCheck,
   Car,
   Compass,
@@ -54,12 +53,6 @@ const NAV_GROUPS = [
         label: "Fleet, Vehicles & Drivers",
         icon: Car,
         permission: "vehicles.read",
-      },
-      {
-        to: "/admin/hotels",
-        label: "Hotels & Inventory",
-        icon: Building2,
-        permission: "hotels.read",
       },
       {
         to: "/admin/tours",

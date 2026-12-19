@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import {
   authenticate,
   authorizeUserTypes,
@@ -11,7 +12,19 @@ import {
 
 const uploadRouter = Router();
 
-uploadRouter.post("/image", authenticate, uploadImageMiddleware, uploadImage);
+const uploadRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many image uploads, please try again later.",
+  },
+});
+
+uploadRouter.post("/image", authenticate, uploadRateLimiter, uploadImageMiddleware, uploadImage);
 uploadRouter.delete(
   "/image",
   authenticate,

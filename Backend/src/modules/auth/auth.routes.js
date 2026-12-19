@@ -42,7 +42,7 @@ authRouter.post(
   authController.login
 );
 
-authRouter.post("/refresh", validate(refreshSchema), authController.refresh);
+authRouter.post("/refresh", authRateLimiter, validate(refreshSchema), authController.refresh);
 
 authRouter.post("/logout", validate(logoutSchema), authController.logout);
 
@@ -51,6 +51,7 @@ authRouter.get("/me", authenticate, authController.me);
 authRouter.post(
   "/change-password",
   authenticate,
+  authRateLimiter,
   validate(changePasswordSchema),
   authController.changePassword
 );

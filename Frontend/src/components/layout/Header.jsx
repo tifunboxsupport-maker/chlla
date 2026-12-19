@@ -36,20 +36,20 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md md:block">
+    <header className="sticky top-0 z-40 hidden border-b border-[#E5D8D5] bg-[#FDFBF9]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md md:block">
       <PageContainer>
         <div className="flex h-14 items-center justify-between gap-3 md:h-16">
-          <div className="flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 md:hidden">
-            <MapPin className="h-3.5 w-3.5 text-teal-600" />
+          <div className="flex items-center gap-1.5 rounded-full bg-[#FDF1F1] px-3 py-1.5 text-xs font-semibold text-[#6B1D2F] md:hidden">
+            <MapPin className="h-3.5 w-3.5 text-[#6B1D2F]" />
             <span>Varanasi, UP</span>
           </div>
 
           <Link to="/" className="hidden items-center md:flex">
-            <div className="border-l-4 border-amber-500 pl-3 leading-tight">
-              <span className="block font-display text-lg font-extrabold tracking-tight text-[#0B2559]">
+            <div className="border-l-4 border-[#6B1D2F] pl-3 leading-tight">
+              <span className="block font-display text-lg font-bold tracking-tight text-slate-900">
                 {BUSINESS_INFO.shortName}
               </span>
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-amber-600">
+              <span className="block text-[10px] font-bold uppercase tracking-widest text-[#6B1D2F]">
                 Tour &amp; Travels • Varanasi
               </span>
             </div>
@@ -63,8 +63,8 @@ export default function Header() {
                 className={({ isActive }) =>
                   `rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-teal-50 text-teal-700"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "font-semibold text-[#6B1D2F]"
+                      : "text-slate-700 hover:bg-[#F8F4F1] hover:text-[#6B1D2F]"
                   }`
                 }
               >
@@ -77,9 +77,9 @@ export default function Header() {
             <a
               href={BUSINESS_INFO.phoneHref}
               onClick={() => cmsService.trackEvent("PHONE_CLICK", window.location.pathname, "header_call")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D8D5] bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-[#F8F4F1]"
             >
-              <Phone className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5 text-[#6B1D2F]" />
               {BUSINESS_INFO.phoneDisplay}
             </a>
             <a
@@ -87,7 +87,7 @@ export default function Header() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => cmsService.trackEvent("WHATSAPP_CLICK", window.location.pathname, "header_whatsapp")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D4A3E] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#09382F]"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               WhatsApp

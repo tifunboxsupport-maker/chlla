@@ -46,10 +46,18 @@ app.disable("x-powered-by");
 
 app.use(
   helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
+
+const VERCEL_PROJECT_PREVIEW_ORIGIN_RE = /^https:\/\/chlla(-[a-z0-9-]+)?\.vercel\.app$/i;
 
 app.use(
   cors({
@@ -58,7 +66,7 @@ app.use(
       if (
         !normalizedOrigin ||
         env.CORS_ORIGINS.includes(normalizedOrigin) ||
-        normalizedOrigin.endsWith(".vercel.app")
+        VERCEL_PROJECT_PREVIEW_ORIGIN_RE.test(normalizedOrigin)
       ) {
         return callback(null, true);
       }
